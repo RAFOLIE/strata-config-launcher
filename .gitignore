@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+logs/
+profiles.json
+scan_dirs.json
+*.bak
+*.p7bak
+*.launcher.bak
+*.zip
+dist/
+.DS_Store
+Thumbs.db

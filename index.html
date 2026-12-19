@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Strata配置启动器 · 引擎与参数控制台</title>
+  <script>
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    let preferredTheme;
+    try { preferredTheme = localStorage.getItem('strataLauncher.theme') || localStorage.getItem('p7.theme'); } catch {}
+    function applyTheme() {
+      document.documentElement.dataset.theme = preferredTheme || (systemTheme.matches ? 'dark' : 'light');
+    }
+    applyTheme();
+    systemTheme.addEventListener('change', applyTheme);
+  </script>
+  <style>
+*{box-sizing:border-box}
+:root{--blue:#305eeb;--line:#e1e6ef;--ink:#18243a;--muted:#64738a}
+body{margin:0;background:#f5f7fb;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #d6deea;background:white;border-radius:8px;min-width:0}
+button,header,.brand,.status-pill,.toolbar,nav,h2,.aside-title,.profile-item,label,.switch-row{display:flex;align-items:center;gap:9px}
+button{cursor:pointer;justify-content:center;padding:8px 15px;font-weight:500;white-space:nowrap;transition:background .15s}
+button:hover{background:#f2f6ff;color:var(--blue);border-color:#bdcdfc}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #97b4ff;outline-offset:2px}
+header{background:white;height:74px;border-bottom:1px solid var(--line);padding:0 32px;gap:24px;position:sticky;top:0;z-index:3}
+.brand{font-size:21px;font-weight:700;gap:12px;margin-right:auto}
+.brand svg{width:36px;height:36px;color:var(--blue);stroke:none}
+small{border-left:1px solid #d5ddea;padding-left:14px;font:600 16px "Segoe UI";color:var(--muted)}
+.status-pill{font-size:14px;color:#56647a}
+.dot{width:8px;height:8px;border-radius:50%;background:#94a1b3;box-shadow:0 0 0 4px #f0f3f7}
+.running .dot{background:#09a775;box-shadow:0 0 0 4px #dcf8ec}
+.primary,#btnStop{background:var(--blue);border:none;color:white;padding:11px 23px;font-weight:600;box-shadow:0 3px 7px #1749cb24}
+.primary:hover{background:#204dcc}
+#btnStop{background:#c73446}
+#btnStartDesktop{padding:10px 16px;font-weight:600}
+#btnStart svg,#btnStop svg{fill:currentColor}
+#btnStop:disabled,.running + #btnStart{display:none}
+.app{display:grid;grid-template-columns:clamp(246px,21vw,308px) minmax(0,1fr)}
+aside{background:white;border-right:1px solid var(--line);padding:28px 16px 20px;display:flex;flex-direction:column;position:sticky;top:74px;height:calc(100dvh - 74px);overflow:auto}
+.aside-title{font-weight:600;justify-content:space-between;padding:0 9px 18px;font-size:16px}
+#btnNewProfile,#btnApplyStrata,.p-del,.p-info{border:none;background:transparent;padding:4px;color:var(--blue);font-size:14px;gap:4px}
+.profile-item{border-radius:9px;padding:11px 9px;gap:4px;margin-bottom:6px;cursor:pointer}
+.profile-item:hover{background:#f6f8fc}
+.active{background:#eaf0ff!important;color:#244fcf}
+.p-info{flex:1;justify-content:flex-start;gap:10px;color:inherit;white-space:normal;text-align:left;font-size:15px;overflow-wrap:anywhere}
+.p-info svg{width:20px;height:20px}
+.p-del{color:#7b899f;visibility:hidden}
+.profile-item:is(:hover,:focus-within) .p-del,.p-del:focus{visibility:visible}
+.p-del:hover{color:#c12640}
+#btnApplyStrata{margin-top:auto;color:#506079;border-top:1px solid var(--line);border-radius:0;padding:18px 0 0;gap:9px}
+#btnApplyStrata:hover,.p-info:hover{color:var(--blue)}
+main{width:min(100%,1120px);margin:auto;padding:30px clamp(22px,3.3vw,54px) 32px;align-self:start;margin-block:0}
+.toolbar{gap:12px}
+.name{margin-right:auto;min-width:0;color:#8491a4;cursor:text}
+.name input{border:0;background:transparent;font-weight:650;font-size:25px;padding:0;field-sizing:content;width:auto;max-width:100%;min-width:1ch;text-overflow:ellipsis}
+#profileName{color:var(--ink)}
+#btnSave{color:#2352d8;border-color:#c2d0f9}
+nav{margin:20px 0 22px;gap:32px;border-bottom:1px solid #dbe2ed}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:12px 1px;color:#56657d;margin-bottom:-1px}
+nav [aria-pressed=true]{color:var(--blue);border-color:currentColor;font-weight:600}
+section{padding:22px 26px;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 5px #16295204;margin-bottom:18px}
+h2{font-size:18px;margin:0 0 17px;gap:10px}
+h2>svg{width:22px;height:22px;color:var(--blue)}
+h2 span,h2 button{margin-left:auto;font-size:14px;color:var(--muted);font-weight:400}
+.grid,.grid-3{display:grid;gap:18px 22px;grid-template-columns:minmax(0,1fr) max(172px,22%)}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.field{min-width:0}
+.field label{font-size:15px;color:#394961;margin-bottom:7px;gap:7px;font-weight:500}
+.field+.field:not(.grid *,.grid-3 *),details .field{margin-top:16px}
+.field code{display:none}
+.field :is(input:not([type=checkbox]),textarea){padding:10px 13px;width:100%;display:block}
+.field select{padding:10px 38px 10px 13px;width:100%;display:inline-block;vertical-align:top}
+.field :is(input,textarea,select):focus{outline:none;border-color:#7297ff;box-shadow:0 0 0 3px #e8efff}
+select{cursor:pointer;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;appearance:none!important;-webkit-appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364738a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px 16px}
+select::picker-icon{display:none}
+select::-ms-expand{display:none}
+.engine.grid select,.engine.grid input{height:45px;line-height:23px}
+textarea{resize:vertical;min-height:82px}
+#extraArgs,#envText{min-height:176px}
+summary{cursor:pointer;color:#546783;font-size:14px;list-style:none;display:flex;align-items:center;gap:9px;width:fit-content}
+summary:before{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);margin:0 3px}
+details[open] summary:before{transform:rotate(45deg)}
+summary:hover{color:var(--blue)}
+details{margin-top:16px}
+.models .field:has(input[list]){position:relative}
+.scan-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.scan-row input{flex:1;padding:9px 13px;min-width:0}
+.scan-row button{padding:9px 13px;font-weight:500}
+.scan-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.scan-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);background:rgba(125,145,180,.08);max-width:100%}
+.scan-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px}
+.scan-chip button{border:none;background:transparent;padding:0 2px;color:var(--muted);font-size:15px;line-height:1}
+.scan-chip button:hover{color:#ff6b7a;background:transparent;border:none}
+.models .field>svg{position:absolute;bottom:14px;left:14px;color:#7889a2}
+.models .field input[list]{padding-left:43px}
+.switch-row{border-top:1px solid var(--line);margin-top:20px;padding-top:18px;gap:36px;flex-wrap:wrap}
+.switch-row label{margin:0;cursor:pointer}
+input[type=checkbox]{appearance:none;background:#b5c0d2;border:none;width:36px;height:21px;border-radius:16px;margin:0 3px 0 0;cursor:pointer}
+input[type=checkbox]:checked{background:var(--blue)}
+input[type=checkbox]:before{content:'';display:block;background:white;width:15px;height:15px;border-radius:50%;margin:3px;transition:transform .15s}
+input[type=checkbox]:checked:before{transform:translateX(15px)}
+.help-tip{color:#74839b;border:1px solid #9ba9be;border-radius:50%;font:600 11px/14px "Segoe UI";width:16px;text-align:center;cursor:help;flex:none}
+.lock-btn{margin-left:2px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:2px 8px;font-size:12px;gap:5px;line-height:1.4;cursor:pointer;font-weight:500}
+.lock-btn svg{width:13px;height:13px}
+.lock-btn.locked{color:#acc6ff;border-color:#415b8b;background:rgba(48,94,235,.14)}
+.lock-btn:hover{border-color:#7297ff;color:var(--blue)}
+.tip-bubble,.toast{position:fixed;z-index:8;background:#1a2840;color:white;font:14px/1.7 "Microsoft YaHei UI";text-align:left;padding:12px 16px;box-shadow:0 5px 18px #10204025;border-radius:9px;width:min(340px,92vw);display:none;pointer-events:none;overflow-wrap:anywhere}
+.toast{bottom:24px;left:50%;transform:translateX(-50%);width:fit-content;max-width:90vw}
+.toast.err{background:#ae293d}
+.show{display:block}
+#cmdPreview,#logBox{background:#172236;color:#e2ebff;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace;border-radius:9px;padding:18px;max-height:50vh;overflow:auto}
+#profilesToggle{display:none}
+.p-name span{display:block;color:var(--muted);font-size:14px}
+@media(max-width:960px){
+.app{display:block}
+aside{position:static;height:auto;display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line)}
+.aside-title{padding:0;font-size:0;gap:0}
+aside{flex-wrap:wrap}
+#profilesToggle{display:flex;padding:5px 10px;font-size:14px}
+#profileList{display:none;order:4;width:100%}
+#profilesToggle[aria-expanded=true]~#profileList{display:block}
+.profile-item{padding:5px;margin:0;white-space:nowrap}
+.p-info{white-space:normal}
+.p-del{visibility:visible}
+#btnApplyStrata{margin:0 0 0 auto;padding:6px;border:none}
+.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+header{height:60px;padding:0 13px;gap:12px}
+.brand{font-size:16px;gap:6px}
+.brand svg{width:29px;height:29px}
+small,nav svg,.toolbar button svg,#btnStart svg,#btnStop svg{display:none}
+.status-pill{font-size:12px;line-height:1.2}
+.primary,#btnStop{padding:9px 12px;font-size:14px}
+#btnStartDesktop{padding:8px 10px;font-size:13px}
+main{padding:20px 12px}
+aside{padding:8px 12px}
+#btnApplyStrata{font-size:0;gap:0}
+#btnApplyStrata:after{content:'同步';font-size:14px;margin-left:5px}
+.toolbar{gap:6px}
+.toolbar button{padding:7px;font-size:14px}
+.name input{font-size:19px}
+nav{justify-content:space-between;gap:0;margin:12px 0 16px}
+nav button{font-size:14px}
+section{padding:17px}
+.grid,.grid-3{grid-template-columns:minmax(0,1fr)}
+.switch-row{gap:15px}
+h2 span{font-size:12px}
+}
+@media(pointer:coarse){.p-del{visibility:visible}}
+#themeToggle{padding:9px;color:var(--muted);flex:none}
+#themeToggle:hover{color:var(--blue)}
+#themeToggle svg{width:20px;height:20px}
+[data-theme=light] .sun,[data-theme=dark] .moon{display:none}
+@media(max-width:420px){
+  header{gap:8px;padding:0 9px}
+  #themeToggle{padding:6px}
+  .brand{white-space:nowrap}
+  .status-pill{gap:6px;overflow-wrap:anywhere}
+}
+@media(max-width:355px){.brand svg{display:none}}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --blue:#90afff;--ink:#e7edf8;--muted:#a7b6ce;--line:#2d394e;
+  --panel:#182131;--control:#101827;--border:#39475f;
+}
+[data-theme=dark] {
+  body{background:#0f1520}
+  header,aside,section{background:var(--panel)}
+  small,nav{border-color:var(--line)}
+  button,input,select,textarea{background:var(--control);border-color:var(--border)}
+  select{background-color:var(--control);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7b6ce' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px 16px}
+  nav button,.name input,.profile-item button{background:transparent;border-color:transparent}
+  button:hover,.profile-item:hover{background:#233149;border-color:#526891}
+  .active{background:#253b65!important;color:#b7ceff}
+  .status-pill,nav button,summary,#btnApplyStrata{color:#b6c4da}
+  .field label{color:#d0daeb}
+  .dot{box-shadow:0 0 0 4px #283447}
+  .running .dot{background:#43d8a7;box-shadow:0 0 0 4px #193b38}
+  .brand svg{color:#3865dc}
+  .primary,input[type=checkbox]:checked{background:#3865dc}
+  .primary:hover{background:#2954c4}
+  #btnSave{color:#acc6ff;border-color:#415b8b;background:#203151}
+  #btnSave:hover{background:#293f6c}
+  nav [aria-pressed=true]{border-color:var(--blue)}
+  nav [aria-pressed=true],summary:hover,#btnApplyStrata:hover{color:var(--blue)}
+  .help-tip,.models .field>svg,.p-del{color:var(--muted)}
+  .p-del:hover{color:#ff8995}
+  ::placeholder{color:#899bb6}
+  .field :is(input,textarea,select):focus{box-shadow:0 0 0 3px #283c64}
+  input[type=checkbox]:not(:checked){background:#586882}
+  .tip-bubble,.toast:not(.err){background:#30405a;border:1px solid #506587}
+  #cmdPreview,#logBox{background:#0b111d}
+}
+
+</style></head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M7 13 18 7l11 6-11 6Z" fill="white"/><path d="m8 18 10 5 10-5M8 23l10 5 10-5" stroke="white" stroke-width="2.3"/></svg>Strata配置启动器</div>
+ <button id="themeToggle" aria-label="夜晚模式" type="button">
+  <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+  <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+ </button>
+ <div id="statusPill" class="status-pill"><span class="dot"></span><span id="statusText">正在检查</span></div>
+ <button id="btnStartDesktop" type="button" title="启动官方 Strata 桌面版（用于下载模型、管理前端与远程调用）"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>从桌面版启动</button>
+ <button id="btnStart" class="primary" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>启动引擎</button>
+ <button id="btnStop" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z"/></svg>停止引擎</button>
+</header>
+<div class="app">
+ <aside>
+  <button id="profilesToggle" aria-expanded="false" aria-controls="profileList">切换配置 ▾</button>
+  <div class="aside-title">我的配置 <button id="btnNewProfile"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>新建</button></div>
+  <div id="profileList"></div>
+  <button id="btnApplyStrata" title="将当前配置写入 Strata Desktop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 16-4l2 2m0-5v5h-5M21 14a9 9 0 0 1-16 4l-2-2m0 5v-5h5"/></svg>同步到 Strata Desktop</button>
+ </aside>
+ <main>
+  <div class="toolbar">
+    <label class="name" title="编辑配置名称"><input id="profileName" aria-label="配置名称" placeholder="输入配置名称"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1Z M14 6l4 4"/></svg></label>
+    <button id="btnSaveAs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h12v12H9Z M5 15H3V3h12v2"/></svg>另存为</button>
+    <button id="btnSave"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h12l5 5v13H3V3Z M8 3v6h8V3M7 21v-8h10v8"/></svg>保存配置</button>
+  </div>
+  <nav aria-label="配置选项">
+   <button aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg>基础设置</button>
+   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>性能调优</button>
+   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>高级参数</button>
+   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>命令与日志</button>
+  </nav>
+  <article>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>推理引擎<span id="engineCountHint"></span></h2>
+    <div class="engine grid">
+     <div class="field col-span-2">
+              <label for="engineSelect">引擎版本</label>
+              <select id="engineSelect"></select>
+            </div>
+     <div class="field">
+              <label for="p_port">Desktop 同步端口</label>
+              <input id="p_port" type="number" min="1" max="65535" value="8080" />
+            </div>
+    </div>
+    <details><summary>引擎路径与 DLL 目录</summary>
+     <div class="field col-span-2">
+              <label for="exePath">引擎路径 <code>exe</code></label>
+              <input id="exePath" type="text" placeholder="可手动填写任意 strata.exe 路径" />
+            </div>
+            <div class="field col-span-2">
+              <label for="libDirs">DLL 搜索目录 <code>lib_dirs</code> · 每行一个</label>
+              <textarea id="libDirs" rows="2" placeholder="例如：%LOCALAPPDATA%\Strata\custom\my-engine"></textarea>
+            </div>
+    </details>
+   </section>
+   <section class="models">
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>模型设置<span id="assetCountHint"></span></h2>
+    <div class="field">
+      <label for="sel_native">主模型 GGUF <code>--native</code></label>
+      <select id="sel_native" data-target="p_native"></select>
+    </div>
+    <div class="field">
+      <label for="sel_ple_gguf">PLE / Engram GGUF <code>--ple-gguf</code> <button type="button" class="lock-btn" data-lock="ple_gguf" title="锁定后仅显示与主模型匹配的 PLE/Engram；点击解锁可选全部"></button></label>
+      <select id="sel_ple_gguf" data-target="p_ple_gguf"></select>
+    </div>
+    <div class="field">
+      <label for="sel_pack">模型包目录 (Pack) <code>--pack</code> <button type="button" class="lock-btn" data-lock="pack" title="锁定后仅显示与主模型匹配的 Pack；点击解锁可选全部"></button></label>
+      <select id="sel_pack" data-target="p_pack"></select>
+    </div>
+    <details><summary>辅助模型与专家分布</summary>
+      <div class="field">
+        <label for="sel_native_dense_gguf">Dense GGUF <code>--native-dense-gguf</code> <button type="button" class="lock-btn" data-lock="native_dense_gguf" title="锁定后自动与主模型保持一致；点击解锁可选全部"></button></label>
+        <select id="sel_native_dense_gguf" data-target="p_native_dense_gguf"></select>
+      </div>
+      <div class="field">
+        <label for="sel_expert_profile">专家分布文件 <code>--expert-profile</code></label>
+        <select id="sel_expert_profile" data-target="p_expert_profile"></select>
+      </div>
+      <div class="field">
+        <label for="sel_mtp_path">MTP 目录 <code>--mtp</code></label>
+        <select id="sel_mtp_path" data-target="p_mtp_path"></select>
+      </div>
+    </details>
+    <div class="field switch-row">
+      <label class="check"><input id="p_mtp_enabled" type="checkbox" /> MTP 草稿头</label>
+      <label class="check"><input id="p_vision" type="checkbox" /> 视觉识别 <code>--vision</code></label>
+    </div>
+    <details><summary>管理模型库目录</summary>
+      <div class="scan-row" style="margin-top:12px">
+        <input id="assetScanDir" type="text" placeholder="添加模型文件夹，如 E:\models" aria-label="添加模型文件夹" />
+        <button id="btnAddScanDir" type="button" title="将输入的文件夹加入模型库并自动扫描">+ 添加</button>
+        <button id="btnPickScanDir" type="button" title="打开系统文件夹选择器">浏览...</button>
+        <button id="btnScanAssets" type="button" title="重新扫描所有已添加的模型文件夹">重扫</button>
+      </div>
+      <div id="scanChips" class="scan-chips"></div>
+    </details>
+    <input id="p_native" type="hidden" />
+    <input id="p_ple_gguf" type="hidden" />
+    <input id="p_pack" type="hidden" />
+    <input id="p_native_dense_gguf" type="hidden" />
+    <input id="p_expert_profile" type="hidden" />
+    <input id="p_mtp_path" type="hidden" />
+   </section>
+  </article>
+  <article hidden>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>上下文与缓存<span>留空使用引擎默认值</span></h2>
+    <div class="grid-3">            <div class="field">
+              <label for="p_prefill">Prefill 批量 <code>--prefill</code></label>
+              <input id="p_prefill" type="text" placeholder="4096 / 8192" />
+            </div>
+            <div class="field">
+              <label for="p_max_context">最大上下文 <code>--max-context</code></label>
+              <input id="p_max_context" type="text" placeholder="1048576" />
+            </div>
+            <div class="field">
+              <label for="p_kv_resident">KV 常驻 <code>--kv-resident</code></label>
+              <input id="p_kv_resident" type="text" placeholder="32768" />
+            </div>
+            <div class="field">
+              <label for="p_kv">KV 量化 <code>--kv</code></label>
+              <input id="p_kv" type="text" placeholder="int8 / q8_0 / fp16" />
+            </div>
+            <div class="field">
+              <label for="p_kv_mode">KV 模式 <code>--kv-mode</code></label>
+              <input id="p_kv_mode" type="text" placeholder="elastic" />
+            </div>
+            <div class="field">
+              <label for="p_expert_cache">专家缓存 <code>--expert-cache</code></label>
+              <input id="p_expert_cache" type="text" placeholder="auto" />
+            </div></div></section>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>推理与显存</h2><div class="grid-3">            <div class="field">
+              <label for="p_spec">投机步数 <code>--spec</code></label>
+              <input id="p_spec" type="text" placeholder="2 / 3" />
+            </div>
+            <div class="field">
+              <label for="p_vram_reserve_mib">显存预留 MiB <code>--vram-reserve-mib</code></label>
+              <input id="p_vram_reserve_mib" type="text" placeholder="512" />
+            </div>
+            <div class="field">
+              <label for="p_ple_io">PLE IO <code>--ple-io</code></label>
+              <input id="p_ple_io" type="text" placeholder="direct" />
+            </div>
+            <div class="field">
+              <label for="p_ple_row_cache">PLE 行缓存 <code>--ple-row-cache</code></label>
+              <input id="p_ple_row_cache" type="text" placeholder="1048576" />
+            </div>
+            <div class="field">
+              <label for="p_rope_scaling">RoPE 缩放 <code>--rope-scaling</code></label>
+              <input id="p_rope_scaling" type="text" placeholder="yarn" />
+            </div>
+            <div class="field">
+              <label for="p_rope_scale">RoPE 倍率 <code>--rope-scale</code></label>
+              <input id="p_rope_scale" type="text" placeholder="4" />
+            </div></div></section>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>专家路由</h2><div class="grid-3">            <div class="field">
+              <label for="p_expert_topk">Top-K <code>--expert-topk</code></label>
+              <input id="p_expert_topk" type="text" placeholder="16" />
+            </div>
+            <div class="field">
+              <label for="p_moe_norm_mode">MoE Norm <code>--moe-norm-mode</code></label>
+              <input id="p_moe_norm_mode" type="text" placeholder="token_alpha" />
+            </div>
+            <div class="field">
+              <label for="p_moe_adaptive_topk">自适应 Top-K <code>--moe-adaptive-topk</code></label>
+              <input id="p_moe_adaptive_topk" type="text" placeholder="0.08" />
+            </div></div></section>
+  </article>
+  <article hidden>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动参数</h2><div class="field">
+              <label for="extraArgs">额外参数（支持空格或换行，# 开头为注释）</label>
+              <textarea id="extraArgs" rows="4" placeholder="例如：&#10;--spec-min-p 0.5&#10;--conversation-cache-min-free-mib 8192"></textarea>
+            </div></section>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>环境设置</h2><div class="field">
+              <label for="envText">环境变量（每行 KEY=VALUE）</label>
+              <textarea id="envText" rows="4" placeholder="例如：&#10;STRATA_MTP_Q4=1&#10;STRATA_MTP_Q4_EXPERTS=q5_0"></textarea>
+            </div></section>
+  </article>
+  <article hidden>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动命令预览<button id="btnCopyCmd"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h12v12H9Z M5 15H3V3h12v2"/></svg>复制命令</button></h2>
+    <div id="cmdPreview"></div></section>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>运行日志<span>每 2 秒刷新</span></h2>
+    <div id="logBox"></div></section>
+  </article>
+ </main>
+</div>
+  <datalist id="dl_packs"></datalist>
+  <datalist id="dl_models"></datalist>
+  <datalist id="dl_ple"></datalist>
+  <datalist id="dl_profiles"></datalist>
+  <datalist id="dl_mtp"></datalist>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const themeToggle = $('themeToggle');
+    function updateThemeButton() {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      themeToggle.setAttribute('aria-pressed', String(dark));
+      themeToggle.title = dark ? '切换到日间模式' : '切换到夜晚模式';
+    }
+    themeToggle.onclick = () => {
+      preferredTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      updateThemeButton();
+      try { localStorage.setItem('strataLauncher.theme', preferredTheme); } catch {}
+    };
+    systemTheme.addEventListener('change', updateThemeButton);
+    updateThemeButton();
+    const PARAM_KEYS = [
+      'pack','native','native_dense_gguf','ple_gguf','ple_io','ple_row_cache',
+      'expert_profile','expert_cache','prefill','kv','max_context','kv_resident',
+      'kv_mode','rope_scaling','rope_scale','expert_topk','moe_norm_mode',
+      'moe_adaptive_topk','vram_reserve_mib','mtp_path','spec'
+    ];
+
+    let state = { engines: [], assets: {}, profiles: [], currentId: null, status: {} };
+    let toastTimer = null;
+
+    function toast(msg, kind = '') {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = 'toast show ' + kind;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    const ASSET_SELECT_MAP = [
+      ['sel_pack', 'p_pack', 'packs', '选择模型包 (Pack)'],
+      ['sel_native', 'p_native', 'models', '选择主模型 GGUF'],
+      ['sel_native_dense_gguf', 'p_native_dense_gguf', 'models', '选择 Dense GGUF'],
+      ['sel_ple_gguf', 'p_ple_gguf', 'ple_ggufs', '选择 PLE / Engram GGUF'],
+      ['sel_expert_profile', 'p_expert_profile', 'expert_profiles', '选择专家分布文件'],
+      ['sel_mtp_path', 'p_mtp_path', 'mtp_dirs', '选择 MTP 目录'],
+    ];
+
+    const DEFAULT_LOCKS = { ple_gguf: true, pack: true, native_dense_gguf: true };
+    let modelLocks = { ...DEFAULT_LOCKS };
+    try {
+      const savedLocks = JSON.parse(localStorage.getItem('strataLauncher.modelLocks') || localStorage.getItem('p7.modelLocks') || 'null');
+      if (savedLocks && typeof savedLocks === 'object') modelLocks = { ...DEFAULT_LOCKS, ...savedLocks };
+    } catch {}
+
+    function saveLocks() {
+      try { localStorage.setItem('strataLauncher.modelLocks', JSON.stringify(modelLocks)); } catch {}
+    }
+
+    function nativeQuantFamily(nativePath) {
+      const name = (nativePath || '').toLowerCase();
+      const m = name.match(/(q[2-8]|iq[1-4]|bf16|f16)/);
+      return m ? m[1] : '';
+    }
+
+    function filterRelatedAssets(key, items, nativePath) {
+      if (!nativePath || !modelLocks[key]) return items;
+      if (key === 'native_dense_gguf') {
+        const hit = items.filter(v => v.toLowerCase() === nativePath.toLowerCase());
+        return hit.length ? hit : items;
+      }
+      const fam = nativeQuantFamily(nativePath);
+      if (!fam) return items;
+      if (key === 'pack') {
+        const hit = items.filter(v => v.toLowerCase().includes(fam));
+        return hit.length ? hit : items;
+      }
+      if (key === 'ple_gguf') {
+        // Pair each main quant family with its standard shard-2 PLE table when locked:
+        // Q8_K_XL -> Q6_K_XL-00002 (or Q8), Q4_K_M -> Q4_K_XL-00002.
+        const targets = fam === 'q8' ? ['q8', 'q6'] : [fam];
+        const hit = items.filter(v => {
+          const n = v.toLowerCase();
+          return targets.some(t => n.includes(t)) && !n.includes('engram-bf16');
+        });
+        return hit.length ? hit : items;
+      }
+      return items;
+    }
+
+    function renderLockButtons() {
+      document.querySelectorAll('.lock-btn[data-lock]').forEach(btn => {
+        const k = btn.dataset.lock;
+        const locked = !!modelLocks[k];
+        btn.classList.toggle('locked', locked);
+        btn.setAttribute('aria-pressed', String(locked));
+        btn.innerHTML = locked
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>已锁定'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1"/></svg>已解锁';
+      });
+    }
+
+    function renderAssetSelects() {
+      const meta = state.assets.meta || {};
+      const nativePath = $('p_native')?.value || '';
+      for (const [selId, inputId, key, placeholder] of ASSET_SELECT_MAP) {
+        const sel = $(selId);
+        if (!sel) continue;
+        const curVal = $(inputId)?.value || '';
+        const allItems = state.assets[key] || [];
+        const filterKey = inputId.replace(/^p_/, '');
+        const items = filterRelatedAssets(filterKey, allItems, nativePath);
+        sel.innerHTML = '';
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = placeholder;
+        sel.appendChild(emptyOpt);
+        for (const v of items) {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = meta[v] || v.split(/[\\/]/).pop();
+          sel.appendChild(opt);
+        }
+        if (curVal && !items.includes(curVal)) {
+          const customOpt = document.createElement('option');
+          customOpt.value = curVal;
+          customOpt.textContent = `[当前] ${meta[curVal] || curVal.split(/[\\/]/).pop()}`;
+          sel.appendChild(customOpt);
+        }
+        sel.value = curVal;
+        sel.title = curVal || placeholder;
+      }
+      renderLockButtons();
+      const m = (state.assets.models || []).length;
+      const e = (state.assets.ple_ggufs || []).length;
+      const pk = (state.assets.packs || []).length;
+      if ($('assetCountHint')) $('assetCountHint').textContent = `主 ${m} · Engram ${e} · Pack ${pk}`;
+    }
+
+    function autoMatchFromNative(nativePath) {
+      if (!nativePath) return;
+      if (modelLocks.native_dense_gguf) {
+        $('p_native_dense_gguf').value = nativePath;
+      }
+      if (modelLocks.pack) {
+        const packHit = filterRelatedAssets('pack', state.assets.packs || [], nativePath)[0];
+        if (packHit) $('p_pack').value = packHit;
+      }
+      if (modelLocks.ple_gguf) {
+        const pleHit = filterRelatedAssets('ple_gguf', state.assets.ple_ggufs || [], nativePath)[0];
+        if (pleHit) $('p_ple_gguf').value = pleHit;
+      }
+      renderAssetSelects();
+    }
+
+    function renderScanChips() {
+      const box = $('scanChips');
+      if (!box) return;
+      const dirs = state.assets.scan_dirs || [];
+      box.innerHTML = '';
+      for (const d of dirs) {
+        const chip = document.createElement('div');
+        chip.className = 'scan-chip';
+        const txt = document.createElement('span');
+        txt.textContent = d;
+        txt.title = d;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '×';
+        del.title = `移除目录 ${d}`;
+        del.onclick = () => removeScanDir(d);
+        chip.appendChild(txt);
+        chip.appendChild(del);
+        box.appendChild(chip);
+      }
+    }
+
+    function applyAssets(assets) {
+      state.assets = assets || {};
+      fillDatalist('dl_packs', state.assets.packs);
+      fillDatalist('dl_models', state.assets.models);
+      fillDatalist('dl_ple', state.assets.ple_ggufs);
+      fillDatalist('dl_profiles', state.assets.expert_profiles);
+      fillDatalist('dl_mtp', state.assets.mtp_dirs);
+      renderScanChips();
+      renderAssetSelects();
+    }
+
+    async function addScanDir(dirPath) {
+      const d = (dirPath || '').trim();
+      if (!d) return toast('请先输入或选择文件夹路径', 'err');
+      try {
+        const res = await api('/api/scan-dirs', { method: 'POST', body: JSON.stringify({ add: d }) });
+        $('assetScanDir').value = '';
+        applyAssets(res.assets);
+        toast(`已添加并扫描：主 ${(res.assets.models||[]).length} · Engram ${(res.assets.ple_ggufs||[]).length} · Pack ${(res.assets.packs||[]).length}`, 'ok');
+      } catch (e) {
+        toast('添加目录失败：' + e.message, 'err');
+      }
+    }
+
+    async function removeScanDir(dirPath) {
+      try {
+        const res = await api('/api/scan-dirs', { method: 'POST', body: JSON.stringify({ remove: dirPath }) });
+        applyAssets(res.assets);
+        toast(`已移除目录：${dirPath}`, 'ok');
+      } catch (e) {
+        toast('移除目录失败：' + e.message, 'err');
+      }
+    }
+
+    async function pickScanDir() {
+      try {
+        const res = await api('/api/pick-folder', { method: 'POST', body: '{}' });
+        if (res.path) await addScanDir(res.path);
+      } catch (e) {
+        toast('打开文件夹选择失败：' + e.message, 'err');
+      }
+    }
+
+    async function scanAssetsDir() {
+      try {
+        const res = await api('/api/scan-assets');
+        applyAssets(res.assets);
+        toast(`已重扫全部 ${(res.assets.scan_dirs||[]).length} 个目录：主 ${(res.assets.models||[]).length} · Engram ${(res.assets.ple_ggufs||[]).length} · Pack ${(res.assets.packs||[]).length}`, 'ok');
+      } catch (e) {
+        toast('扫描目录失败：' + e.message, 'err');
+      }
+    }
+
+    function fillDatalist(id, items) {
+      const dl = $(id);
+      dl.innerHTML = '';
+      (items || []).forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        dl.appendChild(opt);
+      });
+    }
+
+    function renderEngines() {
+      const sel = $('engineSelect');
+      sel.innerHTML = '';
+      const groups = new Map();
+      for (const e of state.engines) {
+        if (!groups.has(e.group)) groups.set(e.group, []);
+        groups.get(e.group).push(e);
+      }
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '选择引擎或展开下方路径设置';
+      sel.appendChild(placeholder);
+
+      for (const [g, list] of groups.entries()) {
+        const og = document.createElement('optgroup');
+        og.label = g;
+        for (const e of list) {
+          const opt = document.createElement('option');
+          opt.value = e.path;
+          const dllTag = e.has_cuda_dll ? ' [CUDA DLL]' : '';
+          opt.textContent = `${e.label} · ${e.size_mb} MB${dllTag}`;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      $('engineCountHint').textContent = `本机共 ${state.engines.length} 个`;
+    }
+
+    function renderProfiles() {
+      const box = $('profileList');
+      box.innerHTML = '';
+      if (!state.profiles.length) {
+        box.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">暂无保存的配置，点击上方「+ 新建配置」创建。</div>';
+        return;
+      }
+      for (const p of state.profiles) {
+        const item = document.createElement('div');
+        item.className = 'profile-item' + (p.id === state.currentId ? ' active' : '');
+
+        item.innerHTML = `
+          <button class="p-info"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Z M14 3v6h5M9 13h6m-6 4h4"/></svg><span class="p-name"></span></button>
+          <button class="p-del" title="删除此配置"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>`;
+        const name = item.querySelector('.p-name');
+        const parts = p.name.match(/^(.+?)\s+\(([^()]+)\)$/);
+        name.textContent = parts ? parts[1] : p.name;
+        if (parts) {
+          const version = document.createElement('span');
+          version.textContent = parts[2];
+          name.appendChild(version);
+        }
+        item.querySelector('.p-info').setAttribute('aria-pressed', String(p.id === state.currentId));
+        item.querySelector('.p-del').setAttribute('aria-label', '删除配置 ' + p.name);
+
+        item.addEventListener('click', () => {
+          loadProfile(p);
+          $('profilesToggle').setAttribute('aria-expanded', 'false');
+        });
+        item.querySelector('.p-del').addEventListener('click', ev => {
+          ev.stopPropagation();
+          deleteProfile(p);
+        });
+        box.appendChild(item);
+      }
+    }
+
+    function loadProfile(p) {
+      state.currentId = p.id || null;
+      $('profileName').value = p.name || '';
+      $('exePath').value = p.exe || '';
+      $('engineSelect').value = state.engines.some(e => e.path === p.exe) ? p.exe : '';
+      $('libDirs').value = (p.lib_dirs || []).join('\n');
+      $('p_port').value = p.port || 8080;
+      const params = p.params || {};
+      for (const k of PARAM_KEYS) {
+        const el = $('p_' + k);
+        if (el) el.value = params[k] ?? '';
+      }
+      $('p_mtp_enabled').checked = !!params.mtp_enabled;
+      $('p_vision').checked = !!params.vision;
+      $('extraArgs').value = p.extra_args || '';
+      $('envText').value = p.env_text || '';
+      renderProfiles();
+      renderAssetSelects();
+      syncPathTitles();
+      updatePreview();
+    }
+
+    function syncPathTitles() {
+      document.querySelectorAll('input[type=text]').forEach(el => {
+        el.title = el.value || '';
+      });
+      const sel = $('engineSelect');
+      sel.title = sel.selectedOptions[0]?.textContent || '';
+    }
+
+    function readForm(forceNewId = false) {
+      const params = {
+        mtp_enabled: $('p_mtp_enabled').checked,
+        vision: $('p_vision').checked,
+      };
+      for (const k of PARAM_KEYS) {
+        params[k] = ($('p_' + k)?.value || '').trim();
+      }
+      return {
+        id: forceNewId ? '' : (state.currentId || ''),
+        name: $('profileName').value.trim(),
+        exe: $('exePath').value.trim(),
+        lib_dirs: $('libDirs').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+        port: parseInt($('p_port').value || '8080', 10) || 8080,
+        params,
+        extra_args: $('extraArgs').value,
+        env_text: $('envText').value,
+      };
+    }
+
+    function q(s) {
+      if (!s) return '""';
+      return /[\s"]/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s;
+    }
+
+    function updatePreview() {
+      const f = readForm();
+      const args = ['--serve'];
+      const p = f.params;
+      const push = (flag, val) => { if (val) args.push(flag, val); };
+      push('--pack', p.pack);
+      push('--native', p.native);
+      push('--native-dense-gguf', p.native_dense_gguf);
+      push('--ple-gguf', p.ple_gguf);
+      push('--ple-io', p.ple_io);
+      push('--ple-row-cache', p.ple_row_cache);
+      push('--expert-profile', p.expert_profile);
+      push('--expert-cache', p.expert_cache);
+      push('--prefill', p.prefill);
+      push('--kv', p.kv);
+      if (p.vision) args.push('--vision');
+      push('--max-context', p.max_context);
+      push('--kv-resident', p.kv_resident);
+      push('--kv-mode', p.kv_mode);
+      push('--rope-scaling', p.rope_scaling);
+      push('--rope-scale', p.rope_scale);
+      push('--expert-topk', p.expert_topk);
+      push('--moe-norm-mode', p.moe_norm_mode);
+      push('--moe-adaptive-topk', p.moe_adaptive_topk);
+      push('--vram-reserve-mib', p.vram_reserve_mib);
+      if (p.mtp_enabled && p.mtp_path) push('--mtp', p.mtp_path);
+      push('--spec', p.spec);
+      const extra = (f.extra_args || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+      if (extra.length) args.push(...extra);
+      const envPrefix = (f.env_text || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#') && s.includes('=')).map(s => `${s}`).join(' ');
+      const full = `${envPrefix ? envPrefix + '  ' : ''}${q(f.exe || 'strata.exe')} ${args.map(q).join(' ')}`;
+      $('cmdPreview').textContent = full;
+    }
+
+    function renderStatus(st) {
+      state.status = st || {};
+      const pill = $('statusPill');
+      if (st?.running) {
+        pill.className = 'status-pill running';
+        $('statusText').textContent = `运行中 · PID ${st.pid}`;
+        $('btnStart').disabled = true;
+        $('btnStop').disabled = false;
+      } else {
+        pill.className = 'status-pill';
+        $('statusText').textContent = st?.exit_code != null ? `已退出 (code ${st.exit_code})` : '引擎未运行';
+        $('btnStart').disabled = false;
+        $('btnStop').disabled = true;
+      }
+    }
+
+    async function api(url, opts = {}) {
+      const r = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      return data;
+    }
+
+    async function saveProfile(forceNew = false) {
+      const f = readForm(forceNew);
+      if (!f.name) {
+        const asked = prompt('请输入配置名称：', '新配置');
+        if (!asked || !asked.trim()) return;
+        f.name = asked.trim();
+        $('profileName').value = f.name;
+      }
+      if (forceNew) {
+        const asked = prompt('另存为新配置名称：', f.name + ' 副本');
+        if (!asked || !asked.trim()) return;
+        f.name = asked.trim();
+        $('profileName').value = f.name;
+      }
+      try {
+        const res = await api('/api/profiles', { method: 'POST', body: JSON.stringify(f) });
+        state.profiles = res.profiles;
+        state.currentId = res.profile.id;
+        renderProfiles();
+        toast(`已保存配置：${res.profile.name}`, 'ok');
+      } catch (e) {
+        toast('保存失败：' + e.message, 'err');
+      }
+    }
+
+    async function deleteProfile(p) {
+      if (!confirm(`确定删除配置「${p.name}」吗？`)) return;
+      try {
+        const res = await api(`/api/profiles/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
+        state.profiles = res.profiles;
+        if (state.currentId === p.id) {
+          state.currentId = state.profiles[0]?.id || null;
+          if (state.profiles[0]) loadProfile(state.profiles[0]);
+        } else {
+          renderProfiles();
+        }
+        toast(`已删除配置：${p.name}`, 'ok');
+      } catch (e) {
+        toast('删除失败：' + e.message, 'err');
+      }
+    }
+
+    async function launchDesktop() {
+      try {
+        const f = readForm();
+        if (!f.exe) return toast('请先选择或填写引擎路径', 'err');
+        const st = await api('/api/desktop-status');
+        let doRestart = false;
+        let doHotswap = false;
+        if (st?.host_api_ready) {
+          const loaded = (st.loaded_instances || [])
+            .map(i => `${i.label || i.model} (${i.status || 'running'})`)
+            .join('、');
+          const ok = confirm(
+            `检测到 Strata 桌面版正在运行，将在【不关闭桌面版、保持远程隧道链接不变】的前提下热切换模型：\n\n` +
+            `1. 卸载当前模型：${loaded || '当前无已加载模型'}\n` +
+            `2. 写入启动器所选的引擎版本与模型配置（自动备份 .launcher.bak）\n` +
+            `3. 在桌面版内部直接加载新模型\n\n` +
+            `确定开始热切换？`
+          );
+          if (!ok) return;
+          doHotswap = true;
+        } else if (st?.running) {
+          const pids = [...(st.desktop_pids || []), ...(st.engine_pids || [])].join(', ');
+          const ok = confirm(
+            `检测到 Strata 桌面版/引擎正在运行（PID: ${pids || '未知'}），但未能连上桌面版内部接口 (127.0.0.1:8791)。\n\n` +
+            `是否结束当前运行进程，写入启动器当前配置（自动备份 .launcher.bak），并重新启动桌面版？`
+          );
+          if (!ok) return;
+          doRestart = true;
+        }
+        const res = await api('/api/launch-desktop', {
+          method: 'POST',
+          body: JSON.stringify({ ...f, sync: true, restart: doRestart, hotswap: doHotswap }),
+        });
+        if (res.hotswapped) {
+          const unloadedCount = (res.unloaded || []).length;
+          toast(
+            `已热切换（未关桌面版/隧道不变）：已卸载 ${unloadedCount} 个模型，正在加载 ${res.model_id}`,
+            'ok'
+          );
+        } else if (res.restarted) {
+          toast('已按当前配置重启 Strata 桌面版并重新加载', 'ok');
+        } else {
+          toast('已写入当前配置并启动 Strata 桌面版', 'ok');
+        }
+      } catch (e) {
+        toast('操作桌面版失败：' + e.message, 'err');
+      }
+    }
+
+    async function launchEngine() {
+      const f = readForm();
+      if (!f.exe) return toast('请先选择或填写引擎路径', 'err');
+      try {
+        const res = await api('/api/launch', { method: 'POST', body: JSON.stringify(f) });
+        renderStatus(res);
+        toast(`引擎已启动 (PID ${res.pid})`, 'ok');
+        refreshLogs();
+      } catch (e) {
+        toast('启动失败：' + e.message, 'err');
+      }
+    }
+
+    async function stopEngine() {
+      try {
+        await api('/api/stop', { method: 'POST', body: '{}' });
+        toast('已停止引擎', 'ok');
+        refreshLogs();
+      } catch (e) {
+        toast('停止失败：' + e.message, 'err');
+      }
+    }
+
+    async function applyStrata() {
+      const f = readForm();
+      if (!confirm('将当前引擎与参数写入官方 Strata Desktop 配置文件（会自动生成 .launcher.bak 备份）？')) return;
+      try {
+        const res = await api('/api/apply-strata-config', { method: 'POST', body: JSON.stringify(f) });
+        toast(`已同步写入 Strata 配置（备份：.launcher.bak）`, 'ok');
+      } catch (e) {
+        toast('写入失败：' + e.message, 'err');
+      }
+    }
+
+    async function refreshLogs() {
+      try {
+        const res = await api('/api/logs');
+        renderStatus(res.status);
+        const box = $('logBox');
+        const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 24;
+        box.textContent = res.log || '暂无运行日志。';
+        if (atBottom) box.scrollTop = box.scrollHeight;
+      } catch { /* ignore transient */ }
+    }
+
+    const PARAM_TIPS = {
+      engineSelect: '自动扫描本机已安装的官方版（0.1.84/0.1.77/0.1.73）、自定义 q4_lite-4090 及 v9/v10/v11 实验版引擎；选中后会自动填充下方路径与 DLL 目录。',
+      exePath: '实际启动的 strata.exe 可执行文件绝对路径，可手动改成任意本地构建版本。',
+      libDirs: '启动前追加到 PATH 的 CUDA/运行时 DLL 搜索目录（如 cublas64_13.dll 所在目录）。留空则默认仅使用引擎自身所在目录。',
+      p_pack: 'Strata 模型包目录，内含 tokenizer、索引与切分元数据，必须与主模型版本匹配。',
+      p_port: '同步到 Strata Desktop 时写入的端口。直接启动本地引擎时不传递此设置。',
+      p_native: '主干模型 GGUF 文件（如 trunk40-UD-Q8_K_XL.gguf），存放核心注意力与 MoE 权重。',
+      p_native_dense_gguf: 'Dense 层权重来源 GGUF，通常与主模型 --native 指向同一文件。',
+      p_ple_gguf: 'PLE / Engram 查表权重 GGUF（官方一般用 Q6_K_XL-00002，4090 实验版可用 BF16 engram）。',
+      p_expert_profile: '专家激活热度分布统计文件（.bin），用于决定哪些热点专家优先驻留 24 GB 显存以提升命中率。',
+      p_mtp_path: 'MTP 多 token 预测草稿头运行目录（mtp-rt），存放 Q8_0 专家与 dense 权重。',
+      p_mtp_enabled: '启用 MTP 草稿头进行投机解码，可在不损失输出质量的前提下显著提升生成速度（需占用约 900 MiB 显存）。',
+      p_vision: '开启视觉编码器支持（需要配套的 mmproj-BF16.gguf），关闭可节省少量内存与启动时间。',
+      p_prefill: '单次 Prefill 提示词处理批量大小。4090 上 4096 稳妥，8192 长文本吞吐更高但峰值显存略增。',
+      p_max_context: '允许的最大上下文窗口长度（token 数，如 1048576 = 1M）。设越大 KV 池上限越高。',
+      p_kv_resident: '常驻显存的热 KV Cache token 数（如 32768），超出部分会按策略管理，避免长对话爆显存。',
+      p_kv: 'KV Cache 量化精度：int8 / q8_0 省显存且质量接近无损，fp16 占双倍显存。',
+      p_kv_mode: 'KV Cache 管理模式。elastic 为 Ada 实验版弹性模式（按需扩缩，长上下文更稳）。留空则用引擎默认。',
+      p_expert_cache: '显存专家缓存槽位策略。auto 会根据剩余显存自动尽量多放热点专家，也可手动填数字。',
+      p_spec: '投机解码每步草稿预测 token 数（常见 2 或 3）。过高且命中率低时反而会拖慢解码。',
+      p_vram_reserve_mib: '预留给系统桌面/显示器的显存余量（MiB）。24G 4090 建议 512~1024，太小可能 OOM。',
+      p_ple_io: 'PLE/Engram 查表读取方式。direct 使用 Direct I/O 绕过系统页缓存，减少内存抖动（实验版参数）。',
+      p_ple_row_cache: 'PLE/Engram 行缓存大小（行数，如 1048576）。越大命中越高，但会占用更多系统内存。',
+      p_rope_scaling: '超长上下文位置编码缩放算法（如 yarn）。用于把训练长度外推到 128K~1M。',
+      p_rope_scale: 'RoPE 缩放倍率（如 4 表示按 4 倍扩展上下文窗口），需与 --rope-scaling 配合。',
+      p_expert_topk: 'MoE 每 token 激活的专家数量（实验版支持手动指定如 16）。越高理论越准但计算量更大。',
+      p_moe_norm_mode: 'MoE 路由权重归一化模式（如 token_alpha，Ada 实验版调优参数）。',
+      p_moe_adaptive_topk: '自适应 Top-K 阈值（如 0.08）：按置信度动态裁剪低贡献专家以提速，0 或留空关闭。',
+      extraArgs: '任意未被上方表单覆盖的命令行参数，支持空格或换行分隔，# 开头行作为注释忽略。',
+      envText: '启动引擎前注入的环境变量（每行 KEY=VALUE），如 STRATA_MTP_Q4=1、STRATA_MTP_Q4_EXPERTS=q5_0。',
+    };
+
+    function attachHelpTips() {
+
+      for (const [forId, text] of Object.entries(PARAM_TIPS)) {
+        const target = $(forId);
+        if (!target) continue;
+        let container = document.querySelector(`label[for="${forId}"]`);
+        if (!container && target.type === 'checkbox') {
+          container = target.closest('label');
+        }
+        if (!container || container.querySelector('.help-tip')) continue;
+        const icon = document.createElement('span');
+        icon.className = 'help-tip';
+        icon.tabIndex = 0;
+        icon.setAttribute('aria-label', text);
+        icon.textContent = '?';
+        const bubble = document.createElement('span');
+        bubble.className = 'tip-bubble';
+        const flag = container.querySelector('code')?.textContent;
+        bubble.textContent = flag ? flag + ' · ' + text : text;
+        function showTip() {
+          const rect = icon.getBoundingClientRect();
+          bubble.classList.add('show');
+          bubble.style.left = Math.max(10, Math.min(rect.left - 20, innerWidth - bubble.offsetWidth - 12)) + 'px';
+          bubble.style.top = (rect.bottom + bubble.offsetHeight + 16 < innerHeight
+            ? rect.bottom + 8 : Math.max(8, rect.top - bubble.offsetHeight - 8)) + 'px';
+        }
+        const hideTip = () => bubble.classList.remove('show');
+        icon.onmouseenter = icon.onfocus = showTip;
+        icon.onmouseleave = icon.onblur = hideTip;
+        icon.onclick = e => { e.preventDefault(); showTip(); };
+        icon.onkeydown = e => { if (e.key === 'Escape') hideTip(); };
+
+        icon.appendChild(bubble);
+        container.appendChild(icon);
+      }
+    }
+
+    async function init() {
+      attachHelpTips();
+      const data = await api('/api/state');
+      state.engines = data.engines || [];
+      state.assets = data.assets || {};
+      state.profiles = data.profiles || [];
+      applyAssets(state.assets);
+      renderEngines();
+      renderStatus(data.status);
+      $('logBox').textContent = data.log || '暂无运行日志。';
+      if (state.profiles.length) {
+        loadProfile(state.profiles[0]);
+      } else {
+        renderProfiles();
+        updatePreview();
+      }
+      setInterval(refreshLogs, 2000);
+    }
+
+
+    $('profilesToggle').onclick = function () {
+      this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'));
+    };
+    const tabs = document.querySelectorAll('nav button');
+    const panels = document.querySelectorAll('article');
+    tabs.forEach((tab, index) => tab.onclick = () => {
+      tabs.forEach((button, i) => {
+        button.setAttribute('aria-pressed', String(i === index));
+        panels[i].hidden = i !== index;
+      });
+      if (index === 3) $('logBox').scrollTop = $('logBox').scrollHeight;
+    });
+    window.addEventListener('scroll', () => {
+      document.querySelectorAll('.tip-bubble.show').forEach(tip => {
+        if (tip.parentElement.matches(':hover')) tip.parentElement.onmouseenter();
+        else tip.classList.remove('show');
+      });
+    }, true);
+    $('exePath').addEventListener('input', e => {
+      $('engineSelect').value = state.engines.some(x => x.path === e.target.value) ? e.target.value : '';
+    });
+
+    $('engineSelect').addEventListener('change', e => {
+      const path = e.target.value;
+      if (!path) return;
+      $('exePath').value = path;
+      const eng = state.engines.find(x => x.path === path);
+      if (eng) {
+        if (eng.has_cuda_dll) {
+          $('libDirs').value = eng.dir;
+        } else if (!$('libDirs').value.trim()) {
+          $('libDirs').value = (state.default_lib_dirs || []).join('\n');
+        }
+      }
+      updatePreview();
+    });
+    document.querySelectorAll('input, textarea, select').forEach(el => {
+      el.addEventListener('input', () => { syncPathTitles(); updatePreview(); });
+      el.addEventListener('change', () => { syncPathTitles(); updatePreview(); });
+    });
+    $('btnNewProfile').addEventListener('click', () => {
+      const cur = readForm(true);
+      cur.id = null;
+      cur.name = '新建配置';
+      loadProfile(cur);
+      $('profileName').focus();
+      $('profileName').select();
+    });
+    $('btnSave').addEventListener('click', () => saveProfile(false));
+    $('btnSaveAs').addEventListener('click', () => saveProfile(true));
+    $('btnApplyStrata').addEventListener('click', applyStrata);
+    document.querySelectorAll('.lock-btn[data-lock]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const k = btn.dataset.lock;
+        modelLocks[k] = !modelLocks[k];
+        saveLocks();
+        if (modelLocks[k]) autoMatchFromNative($('p_native')?.value || '');
+        else renderAssetSelects();
+        syncPathTitles();
+        updatePreview();
+        toast(modelLocks[k] ? '已锁定：仅显示与主模型匹配的选项' : '已解锁：已展开全部模型选项', 'ok');
+      });
+    });
+    $('btnAddScanDir').addEventListener('click', () => addScanDir($('assetScanDir').value));
+    $('assetScanDir').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addScanDir($('assetScanDir').value); } });
+    $('btnPickScanDir').addEventListener('click', pickScanDir);
+    $('btnScanAssets').addEventListener('click', scanAssetsDir);
+    for (const [selId, inputId] of ASSET_SELECT_MAP) {
+      $(selId).addEventListener('change', e => {
+        const val = e.target.value;
+        $(inputId).value = val;
+        if (selId === 'sel_native' && val) autoMatchFromNative(val);
+        syncPathTitles();
+        updatePreview();
+      });
+      $(inputId).addEventListener('input', () => renderAssetSelects());
+    }
+    $('btnStartDesktop').addEventListener('click', launchDesktop);
+    $('btnStart').addEventListener('click', launchEngine);
+    $('btnStop').addEventListener('click', stopEngine);
+    $('btnCopyCmd').addEventListener('click', async () => {
+      await navigator.clipboard.writeText($('cmdPreview').textContent);
+      toast('已复制启动命令', 'ok');
+    });
+
+    init().catch(e => toast('初始化失败：' + e.message, 'err'));
+  </script>
+</body>
+</html>
