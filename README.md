@@ -6,7 +6,7 @@
 
 - **双模式启动**
   - **直接启动引擎**：直接拉起指定的 `strata.exe --serve`，适合本地测试与独立运行。
-  - **从桌面版启动（支持原地热切换）**：对接官方 Strata Desktop 本地接口（默认 `http://127.0.0.1:8791`）。当桌面版已打开且连好远程隧道（如 Cloudflare Quick Tunnel）时，切换模型**不会关闭桌面版、不会中断隧道长链接**，自动执行：
+  - **从桌面版启动（支持原地热切换）**：对接官方 Strata Desktop 本地接口（自动探测 `node.exe` 动态端口，回退 `http://127.0.0.1:47831`）。当桌面版已打开且连好远程隧道（如 Cloudflare Quick Tunnel）时，切换模型**不会关闭桌面版、不会中断隧道长链接**，自动执行：
     1. 卸载当前已加载的模型
     2. 动态匹配对应模型的 `strata-*.json`（自动生成 `.launcher.bak` 备份）
     3. 在桌面版内部直接加载新模型
@@ -32,7 +32,8 @@
 | --- | --- | --- |
 | `STRATA_ROOT` | Strata AppData 根目录 | `%USERPROFILE%\AppData\Local\Strata` |
 | `STRATA_DESKTOP_EXE` | 官方桌面版可执行文件路径 | 自动探测或回退到 `Strata.lnk` |
-| `STRATA_HOST_PORT` | Strata Desktop 本地控制接口端口 | `8791` |
+| `STRATA_HOST_PORT` | Strata Desktop 本地控制接口回退端口 | `47831` |
+| `STRATA_TELEMETRY_DIR` | 可选：`v12_telemetry.py` 所在目录（不设时自动回退到 `nvidia-smi` 实时快照） | 空 |
 | `STRATA_EXTRA_ENGINE_DIRS` | 额外引擎扫描目录（分号分隔） | 空 |
 
 ## 打包与隐私说明
@@ -42,4 +43,5 @@
 
 ## 版本
 
+- **v1.0.1** — 自动探测 Strata Desktop 动态本地端口（默认回退 `47831`）、冷启动/重启自动加载模型、`config/` 目录配置持久化（`profiles.json` / `scan_dirs.json` / `ui_state.json`）、`pythonw` 后台无控制台运行与网页「关闭启动器」按钮、消除 `CREATE_NO_WINDOW` 弹窗闪烁，并新增「监控与调参」标签页（实时 GPU 状态、历史推理遥测汇总、区分热生效/需重载的 GM 调参面板与校准预设载入）。
 - **v1.0.0** — 首个正式版本（更名为 Strata配置启动器，支持桌面版内部热切换、多目录模型扫描与关联锁定记忆）。

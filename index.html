@@ -194,7 +194,33 @@ h2 span{font-size:12px}
   input[type=checkbox]:not(:checked){background:#586882}
   .tip-bubble,.toast:not(.err){background:#30405a;border:1px solid #506587}
   #cmdPreview,#logBox{background:#0b111d}
+  .gm-card,.preset-card{background:#151f30;border-color:#2b3a55}
+  .vram-track{background:#233149}
+  .gm-table th{background:#151f30;border-color:#2b3a55}
+  .gm-table td{border-color:#223048}
+  .badge-hot{background:#12382f;color:#52e3b0}
+  .badge-reload{background:#3a2f15;color:#ffd06b}
+  .badge-p3{background:#3e1f28;color:#ff8ea3}
 }
+.tel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.gm-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#f9fbff}
+.gm-card .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+.gm-card .v{font-size:20px;font-weight:700;line-height:1.2}
+.gm-card .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.vram-track{height:8px;border-radius:999px;background:#e5ebf5;overflow:hidden;margin-top:8px}
+.vram-fill{height:100%;background:linear-gradient(90deg,#305eeb,#09a775);width:0%;transition:width .25s ease}
+.gm-table-wrap{overflow-x:auto}
+.gm-table{width:100%;border-collapse:collapse;font-size:13px}
+.gm-table th,.gm-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.gm-table th{background:#f5f7fb;font-weight:600;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;margin-left:6px;vertical-align:middle}
+.badge-hot{background:#dcf8ec;color:#087a56}
+.badge-reload{background:#fff3d6;color:#996500}
+.badge-p3{background:#ffe5eb;color:#b82245}
+.preset-list{display:grid;gap:10px}
+.preset-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#f9fbff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.preset-card .meta{font-size:12px;color:var(--muted);margin-top:3px}
+.gm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 
 </style></head>
 <body>
@@ -208,6 +234,7 @@ h2 span{font-size:12px}
  <button id="btnStartDesktop" type="button" title="启动官方 Strata 桌面版（用于下载模型、管理前端与远程调用）"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>从桌面版启动</button>
  <button id="btnStart" class="primary" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>启动引擎</button>
  <button id="btnStop" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z"/></svg>停止引擎</button>
+ <button id="btnShutdown" type="button" title="彻底关闭 Strata配置启动器后台服务"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v9m5.6-4.6a8 8 0 1 1-11.2 0"/></svg>关闭启动器</button>
 </header>
 <div class="app">
  <aside>
@@ -227,6 +254,7 @@ h2 span{font-size:12px}
    <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>性能调优</button>
    <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>高级参数</button>
    <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>命令与日志</button>
+   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>监控与调参</button>
   </nav>
   <article>
    <section>
@@ -248,7 +276,7 @@ h2 span{font-size:12px}
             </div>
             <div class="field col-span-2">
               <label for="libDirs">DLL 搜索目录 <code>lib_dirs</code> · 每行一个</label>
-              <textarea id="libDirs" rows="2" placeholder="例如：%LOCALAPPDATA%\Strata\custom\my-engine"></textarea>
+              <textarea id="libDirs" rows="2" placeholder="例如：%LOCALAPPDATA%\Strata\custom\q4_lite-4090"></textarea>
             </div>
     </details>
    </section>
@@ -380,6 +408,64 @@ h2 span{font-size:12px}
    <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>运行日志<span>每 2 秒刷新</span></h2>
     <div id="logBox"></div></section>
   </article>
+  <article hidden>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>实时显卡状态<span id="telUpdated">未刷新</span><button id="btnRefreshTel" type="button" style="margin-left:auto;padding:5px 12px;font-size:13px">立即刷新</button></h2>
+    <div class="tel-grid">
+     <div class="gm-card"><div class="k">显卡型号</div><div class="v" id="telGpuName" style="font-size:16px">--</div><div class="sub" id="telDriver">驱动 --</div></div>
+     <div class="gm-card"><div class="k">显存占用</div><div class="v" id="telVram">--</div><div class="vram-track"><div class="vram-fill" id="telVramBar"></div></div><div class="sub" id="telVramFree">可用 --</div></div>
+     <div class="gm-card"><div class="k">GPU 利用率</div><div class="v" id="telUtil">--</div><div class="sub">实时负载</div></div>
+     <div class="gm-card"><div class="k">温度</div><div class="v" id="telTemp">--</div><div class="sub">核心温度</div></div>
+    </div>
+   </section>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19h16M7 16V9m5 7V5m5 11v-4"/></svg>历史推理遥测汇总<span>来自本地日志</span></h2>
+    <div class="gm-table-wrap">
+     <table class="gm-table">
+      <thead><tr><th>日志文件</th><th>请求数</th><th>Prefill</th><th>Decode</th><th>前缀复用</th><th>MTP 接受率</th><th>专家命中率</th><th>PCIe 路由</th><th>平均 k</th></tr></thead>
+      <tbody id="telLogBody"><tr><td colspan="9" style="color:var(--muted)">切换至此标签页后自动加载…</td></tr></tbody>
+     </table>
+    </div>
+   </section>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>GM 调参控制台<span>区分热生效与需重载参数</span></h2>
+    <div class="grid-3">
+     <div class="field">
+      <label for="gm_vram_reserve_mib">显存预留 MiB <span class="badge badge-hot" title="启用 --vram-elastic 时可通过 POST /v1/vram 热调">热生效*</span></label>
+      <input id="gm_vram_reserve_mib" type="text" placeholder="512" data-sync="p_vram_reserve_mib" />
+     </div>
+     <div class="field">
+      <label for="gm_spec">投机步数 <code>--spec</code> <span class="badge badge-reload">需重载</span></label>
+      <input id="gm_spec" type="text" placeholder="2 / 3" data-sync="p_spec" />
+     </div>
+     <div class="field">
+      <label for="gm_prefill">Prefill 批量 <span class="badge badge-reload">需重载</span></label>
+      <input id="gm_prefill" type="text" placeholder="4096 / 8192" data-sync="p_prefill" />
+     </div>
+     <div class="field">
+      <label for="gm_expert_topk">专家 Top-K <span class="badge badge-reload">需重载</span></label>
+      <input id="gm_expert_topk" type="text" placeholder="8 / 16" data-sync="p_expert_topk" />
+     </div>
+     <div class="field">
+      <label for="gm_moe_norm_mode">MoE Norm <span class="badge badge-reload">需重载</span></label>
+      <input id="gm_moe_norm_mode" type="text" placeholder="stock / token_alpha" data-sync="p_moe_norm_mode" />
+     </div>
+     <div class="field">
+      <label for="gm_moe_adaptive_topk">自适应 Top-K <span class="badge badge-reload">需重载</span></label>
+      <input id="gm_moe_adaptive_topk" type="text" placeholder="0.08" data-sync="p_moe_adaptive_topk" />
+     </div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px">* 说明：当前引擎仅在启用 <code>--vram-elastic</code> 时支持运行中热调显存预留；其余参数修改后点击「保存配置」并在桌面版热切（不关闭隧道）或重启引擎生效。</div>
+    <div class="gm-actions">
+     <button id="btnGmSave" type="button">保存当前参数</button>
+     <button id="btnGmApplyDesktop" type="button">保存并热切桌面版</button>
+    </div>
+   </section>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10"/></svg>v12 硬件校准预设<span>来源 /api/calibrated-profiles</span></h2>
+    <div id="calibratedList" class="preset-list"><div style="color:var(--muted);font-size:13px">正在加载校准预设…</div></div>
+   </section>
+  </article>
  </main>
 </div>
   <datalist id="dl_packs"></datalist>
@@ -397,11 +483,15 @@ h2 span{font-size:12px}
       themeToggle.setAttribute('aria-pressed', String(dark));
       themeToggle.title = dark ? '切换到日间模式' : '切换到夜晚模式';
     }
+    function persistUiState(patch) {
+      api('/api/ui-state', { method: 'POST', body: JSON.stringify(patch) }).catch(() => {});
+    }
     themeToggle.onclick = () => {
       preferredTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       applyTheme();
       updateThemeButton();
       try { localStorage.setItem('strataLauncher.theme', preferredTheme); } catch {}
+      persistUiState({ theme: preferredTheme });
     };
     systemTheme.addEventListener('change', updateThemeButton);
     updateThemeButton();
@@ -414,6 +504,7 @@ h2 span{font-size:12px}
 
     let state = { engines: [], assets: {}, profiles: [], currentId: null, status: {} };
     let toastTimer = null;
+    let logTimer = null;
 
     function toast(msg, kind = '') {
       const el = $('toast');
@@ -441,6 +532,7 @@ h2 span{font-size:12px}
 
     function saveLocks() {
       try { localStorage.setItem('strataLauncher.modelLocks', JSON.stringify(modelLocks)); } catch {}
+      persistUiState({ model_locks: modelLocks });
     }
 
     function nativeQuantFamily(nativePath) {
@@ -679,6 +771,7 @@ h2 span{font-size:12px}
 
         item.addEventListener('click', () => {
           loadProfile(p);
+          if (p.id) persistUiState({ last_profile_id: p.id });
           $('profilesToggle').setAttribute('aria-expanded', 'false');
         });
         item.querySelector('.p-del').addEventListener('click', ev => {
@@ -869,15 +962,15 @@ h2 span{font-size:12px}
         } else if (st?.running) {
           const pids = [...(st.desktop_pids || []), ...(st.engine_pids || [])].join(', ');
           const ok = confirm(
-            `检测到 Strata 桌面版/引擎正在运行（PID: ${pids || '未知'}），但未能连上桌面版内部接口 (127.0.0.1:8791)。\n\n` +
-            `是否结束当前运行进程，写入启动器当前配置（自动备份 .launcher.bak），并重新启动桌面版？`
+            `检测到 Strata 桌面版/引擎正在运行（PID: ${pids || '未知'}），但未能自动连上桌面版内部接口。\n\n` +
+            `是否结束当前运行进程，写入启动器当前配置（自动备份 .launcher.bak），重启桌面版并自动加载模型？`
           );
           if (!ok) return;
           doRestart = true;
         }
         const res = await api('/api/launch-desktop', {
           method: 'POST',
-          body: JSON.stringify({ ...f, sync: true, restart: doRestart, hotswap: doHotswap }),
+          body: JSON.stringify({ ...f, sync: true, restart: doRestart, hotswap: doHotswap, auto_load: true }),
         });
         if (res.hotswapped) {
           const unloadedCount = (res.unloaded || []).length;
@@ -886,9 +979,19 @@ h2 span{font-size:12px}
             'ok'
           );
         } else if (res.restarted) {
-          toast('已按当前配置重启 Strata 桌面版并重新加载', 'ok');
+          toast(
+            res.auto_loaded
+              ? `已重启 Strata 桌面版并开始自动加载模型：${res.model_id || ''}`
+              : '已重启 Strata 桌面版（未检测到内部接口，请手动点加载模型）',
+            res.auto_loaded ? 'ok' : 'warn'
+          );
         } else {
-          toast('已写入当前配置并启动 Strata 桌面版', 'ok');
+          toast(
+            res.auto_loaded
+              ? `已启动 Strata 桌面版并开始自动加载模型：${res.model_id || ''}`
+              : '已写入当前配置并启动 Strata 桌面版',
+            'ok'
+          );
         }
       } catch (e) {
         toast('操作桌面版失败：' + e.message, 'err');
@@ -1015,23 +1118,128 @@ h2 span{font-size:12px}
       state.engines = data.engines || [];
       state.assets = data.assets || {};
       state.profiles = data.profiles || [];
+      const uiState = data.ui_state || {};
+      if (uiState.model_locks && typeof uiState.model_locks === 'object') {
+        modelLocks = { ...DEFAULT_LOCKS, ...uiState.model_locks };
+        try { localStorage.setItem('strataLauncher.modelLocks', JSON.stringify(modelLocks)); } catch {}
+      }
+      if (uiState.theme === 'light' || uiState.theme === 'dark') {
+        preferredTheme = uiState.theme;
+        applyTheme();
+        updateThemeButton();
+        try { localStorage.setItem('strataLauncher.theme', preferredTheme); } catch {}
+      }
       applyAssets(state.assets);
       renderEngines();
       renderStatus(data.status);
       $('logBox').textContent = data.log || '暂无运行日志。';
-      if (state.profiles.length) {
-        loadProfile(state.profiles[0]);
+      const targetProfile =
+        state.profiles.find(p => p.id === uiState.last_profile_id) ||
+        state.profiles[0] ||
+        null;
+      if (targetProfile) {
+        loadProfile(targetProfile);
       } else {
         renderProfiles();
         updatePreview();
       }
-      setInterval(refreshLogs, 2000);
+      if (logTimer) clearInterval(logTimer);
+      logTimer = setInterval(refreshLogs, 2000);
     }
 
 
     $('profilesToggle').onclick = function () {
       this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'));
     };
+    let telTimer = null;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function syncGmFromForm() {
+      document.querySelectorAll('[data-sync]').forEach(el => {
+        const src = $(el.dataset.sync);
+        if (src) el.value = src.value;
+      });
+    }
+    async function refreshTelemetry() {
+      try {
+        const data = await api('/api/telemetry');
+        const g = data.gpu || {};
+        $('telGpuName').textContent = g.name || '--';
+        $('telDriver').textContent = '驱动 ' + (g.driver || '--');
+        if (g.vram_total_mib) {
+          const used = Number(g.vram_used_mib || 0);
+          const total = Number(g.vram_total_mib);
+          const pct = Math.min(100, Math.max(0, (used / total) * 100));
+          $('telVram').textContent = `${used} / ${total} MiB`;
+          $('telVramFree').textContent = `可用 ${g.vram_free_mib ?? '--'} MiB (${pct.toFixed(1)}%)`;
+          $('telVramBar').style.width = pct.toFixed(1) + '%';
+        }
+        $('telUtil').textContent = g.gpu_util_pct != null ? g.gpu_util_pct + '%' : '--';
+        $('telTemp').textContent = g.temp_c != null ? g.temp_c + '°C' : '--';
+        $('telUpdated').textContent = '更新于 ' + new Date().toLocaleTimeString();
+
+        const tbody = $('telLogBody');
+        const logs = data.logs || {};
+        const rows = Object.entries(logs).filter(([, s]) => s && s.count > 0);
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted)">暂无有效推理日志数据</td></tr>';
+        } else {
+          tbody.innerHTML = rows.map(([name, s]) => {
+            const fmt = (v, suf = '') => v == null ? '--' : `${v}${suf}`;
+            return `<tr>
+              <td><code>${esc(name)}</code></td>
+              <td>${s.count}</td>
+              <td>${fmt(s.avg_prefill_tok_s, ' t/s')}</td>
+              <td>${fmt(s.avg_decode_tok_s, ' t/s')}</td>
+              <td>${fmt(s.avg_prefix_reuse_pct, '%')}</td>
+              <td>${fmt(s.overall_mtp_accept_pct, '%')}</td>
+              <td>${fmt(s.avg_expert_hit_pct, '%')}</td>
+              <td>${fmt(s.avg_pcie_routed_pct, '%')}</td>
+              <td>${fmt(s.avg_active_k_mean)}</td>
+            </tr>`;
+          }).join('');
+        }
+      } catch (e) {
+        $('telUpdated').textContent = '获取失败';
+      }
+    }
+    async function loadCalibratedProfiles() {
+      const box = $('calibratedList');
+      try {
+        const data = await api('/api/calibrated-profiles');
+        const items = data.profiles || [];
+        if (!items.length) {
+          box.innerHTML = '<div style="color:var(--muted);font-size:13px">暂无校准预设文件。</div>';
+          return;
+        }
+        box.innerHTML = '';
+        items.forEach(p => {
+          const card = document.createElement('div');
+          card.className = 'preset-card';
+          const isP3 = p.tier === 'experimental_wip' || (p.params && p.params.kv_mode === 'sgf');
+          const badge = isP3
+            ? '<span class="badge badge-p3">P3 实验 (SGF)</span>'
+            : (p.tier === 'recommended_coding' ? '<span class="badge badge-hot">编程推荐</span>' : '<span class="badge badge-reload">默认无损</span>');
+          card.innerHTML = `<div>
+            <div><strong>${esc(p.name)}</strong>${badge}</div>
+            <div class="meta">kv_mode=<code>${esc(p.params?.kv_mode || 'elastic')}</code> · topk=<code>${esc(p.params?.expert_topk || '8')}</code> · prefill=<code>${esc(p.params?.prefill || '4096')}</code> · vram_reserve=<code>${esc(p.params?.vram_reserve_mib || '512')}</code></div>
+          </div>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = '载入到编辑区';
+          btn.onclick = () => {
+            const copy = JSON.parse(JSON.stringify(p));
+            copy.id = null;
+            loadProfile(copy);
+            syncGmFromForm();
+            toast('已载入校准预设，可点「保存配置」另存', 'ok');
+          };
+          card.appendChild(btn);
+          box.appendChild(card);
+        });
+      } catch (e) {
+        box.innerHTML = `<div style="color:var(--muted);font-size:13px">加载校准预设失败：${esc(e.message)}</div>`;
+      }
+    }
     const tabs = document.querySelectorAll('nav button');
     const panels = document.querySelectorAll('article');
     tabs.forEach((tab, index) => tab.onclick = () => {
@@ -1040,6 +1248,30 @@ h2 span{font-size:12px}
         panels[i].hidden = i !== index;
       });
       if (index === 3) $('logBox').scrollTop = $('logBox').scrollHeight;
+      if (index === 4) {
+        syncGmFromForm();
+        refreshTelemetry();
+        loadCalibratedProfiles();
+        if (!telTimer) telTimer = setInterval(refreshTelemetry, 3000);
+      } else if (telTimer) {
+        clearInterval(telTimer);
+        telTimer = null;
+      }
+    });
+    document.querySelectorAll('[data-sync]').forEach(el => {
+      el.addEventListener('input', () => {
+        const dst = $(el.dataset.sync);
+        if (dst) {
+          dst.value = el.value;
+          updatePreview();
+        }
+      });
+    });
+    $('btnRefreshTel').addEventListener('click', refreshTelemetry);
+    $('btnGmSave').addEventListener('click', () => saveProfile(false));
+    $('btnGmApplyDesktop').addEventListener('click', async () => {
+      await saveProfile(false);
+      await applyStrata();
     });
     window.addEventListener('scroll', () => {
       document.querySelectorAll('.tip-bubble.show').forEach(tip => {
@@ -1060,7 +1292,7 @@ h2 span{font-size:12px}
         if (eng.has_cuda_dll) {
           $('libDirs').value = eng.dir;
         } else if (!$('libDirs').value.trim()) {
-          $('libDirs').value = (state.default_lib_dirs || []).join('\n');
+          $('libDirs').value = '';
         }
       }
       updatePreview();
@@ -1111,6 +1343,31 @@ h2 span{font-size:12px}
     $('btnStartDesktop').addEventListener('click', launchDesktop);
     $('btnStart').addEventListener('click', launchEngine);
     $('btnStop').addEventListener('click', stopEngine);
+    async function shutdownLauncher() {
+      if (!confirm('确定关闭 Strata配置启动器后台服务？\n（不影响已打开的 Strata 桌面版；关闭后下次双击 BAT 可重新启动。）')) return;
+      try {
+        await api('/api/shutdown', { method: 'POST', body: '{}' });
+        if (logTimer) {
+          clearInterval(logTimer);
+          logTimer = null;
+        }
+        if (telTimer) {
+          clearInterval(telTimer);
+          telTimer = null;
+        }
+        $('statusPill').className = 'status-pill';
+        $('statusText').textContent = '启动器已关闭';
+        $('btnStart').disabled = true;
+        $('btnStop').disabled = true;
+        $('btnStartDesktop').disabled = true;
+        $('btnShutdown').disabled = true;
+        toast('已关闭启动器后台服务，可关闭此标签页', 'ok');
+      } catch (e) {
+        toast('关闭失败：' + e.message, 'err');
+      }
+    }
+
+    $('btnShutdown').addEventListener('click', shutdownLauncher);
     $('btnCopyCmd').addEventListener('click', async () => {
       await navigator.clipboard.writeText($('cmdPreview').textContent);
       toast('已复制启动命令', 'ok');

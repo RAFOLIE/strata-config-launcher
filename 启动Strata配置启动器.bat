@@ -3,9 +3,15 @@ chcp 65001 >nul
 title Strata配置启动器
 cd /d "%~dp0"
 
-netstat -ano | findstr ":8787 " | findstr "LISTENING" >nul
-if not errorlevel 1 (
+netstat -ano | findstr ":8787" | findstr "LISTENING" >nul
+if %errorlevel%==0 (
     start "" "http://127.0.0.1:8787/"
+    exit /b 0
+)
+
+where pythonw >nul 2>nul
+if %errorlevel%==0 (
+    start "" pythonw "%~dp0server.py"
     exit /b 0
 )
 
@@ -16,5 +22,5 @@ if errorlevel 1 (
     exit /b 1
 )
 
-python "%~dp0server.py"
-if errorlevel 1 pause
+start "" /min python "%~dp0server.py"
+exit /b 0

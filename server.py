@@ -21,8 +21,16 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-PROFILES_PATH = HERE / "profiles.json"
-SCAN_DIRS_PATH = HERE / "scan_dirs.json"
+CONFIG_DIR = HERE / "config"
+CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+PROFILES_PATH = CONFIG_DIR / "profiles.json"
+SCAN_DIRS_PATH = CONFIG_DIR / "scan_dirs.json"
+UI_STATE_PATH = CONFIG_DIR / "ui_state.json"
+DEFAULT_UI_STATE: dict[str, Any] = {
+    "last_profile_id": None,
+    "model_locks": {"ple_gguf": True, "pack": True, "native_dense_gguf": True},
+    "theme": None,
+}
 DEFAULT_SCAN_DIRS: list[str] = []
 LOG_DIR = HERE / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -33,8 +41,50 @@ STRATA_INSTALL_DIR = STRATA_ROOT / "install"
 STRATA_INSTALL_CFG = STRATA_INSTALL_DIR / "strata-qwen4-35b-a3b-ud-q8_k_xl.json"
 ACTIVE_CONTROL_JSON = STRATA_ROOT / "components" / "control" / "active.json"
 STRATA_DESKTOP_LNK = Path.home() / "Desktop" / "Strata.lnk"
-STRATA_DESKTOP_EXE = Path(os.environ.get("STRATA_DESKTOP_EXE") or "")
-STRATA_HOST_DEFAULT_PORT = int(os.environ.get("STRATA_HOST_PORT") or "8791")
+STRATA_DESKTOP_EXE = Path(os.environ.get("STRATA_DESKTOP_EXE") or "") if os.environ.get("STRATA_DESKTOP_EXE") else None
+STRATA_HOST_DEFAULT_PORT = int(os.environ.get("STRATA_HOST_PORT") or "47831")
+_NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+
+
+def discover_desktop_host_port() -> int | None:
+    """Find the actual loopback port where Strata Desktop's Node host server listens."""
+    candidates: list[int] = []
+    if os.name == "nt":
+        ps = (
+            "$ids = @(Get-CimInstance Win32_Process | "
+            "Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*host*server*index.mjs*' } | "
+            "Select-Object -ExpandProperty ProcessId); "
+            "if ($ids) { "
+            "  @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | "
+            "  Where-Object { $_.LocalAddress -eq '127.0.0.1' -and ($ids -contains $_.OwningProcess) } | "
+            "  Select-Object -ExpandProperty LocalPort | Sort-Object -Unique) | ConvertTo-Json -Compress "
+            "} else { '[]' }"
+        )
+        try:
+            res = subprocess.run(["pwsh", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=6, creationflags=_NO_WINDOW)
+            raw = (res.stdout or "").strip()
+            if raw:
+                parsed = json.loads(raw)
+                if isinstance(parsed, int):
+                    candidates.append(parsed)
+                elif isinstance(parsed, list):
+                    for p in parsed:
+                        if isinstance(p, int):
+                            candidates.append(p)
+        except Exception:
+            pass
+
+    for fallback in (STRATA_HOST_DEFAULT_PORT, 47831, 8791):
+        if fallback not in candidates:
+            candidates.append(fallback)
+
+    for port in candidates:
+        try:
+            _desktop_api("GET", "/api/native", port=port, timeout=1.5)
+            return port
+        except Exception:
+            continue
+    return None
 DEFAULT_LIB_DIRS = [
     str(STRATA_ROOT / "custom" / "q4_lite-4090"),
     str(STRATA_ROOT / "components" / "shapes" / "q4_lite" / "engine" / "0.1.84-windows-x86_64-cuda-cuda13"),
@@ -44,12 +94,14 @@ SCAN_ENGINE_ROOTS = [
     ("官方引擎 (Shapes)", STRATA_ROOT / "components" / "shapes" / "q4_lite" / "engine"),
     ("官方引擎 (Base)", STRATA_ROOT / "components" / "engine"),
     ("自定义引擎", STRATA_ROOT / "custom"),
-    *[
-        (f"额外引擎目录 ({Path(d).name})", Path(d))
-        for d in (os.environ.get("STRATA_EXTRA_ENGINE_DIRS") or "").split(os.pathsep)
-        if d.strip()
-    ],
 ]
+for _extra in (os.environ.get("STRATA_EXTRA_ENGINE_DIRS") or "").split(";"):
+    _extra = _extra.strip()
+    if _extra:
+        SCAN_ENGINE_ROOTS.append(("自定义目录", Path(_extra)))
+_tel_env = (os.environ.get("STRATA_TELEMETRY_DIR") or "").strip()
+OPT4090_DIR = Path(_tel_env) if _tel_env else None
+CALIBRATED_PATH = (OPT4090_DIR / "v12_calibrated_profiles.json") if OPT4090_DIR else (CONFIG_DIR / "calibrated_profiles.json")
 
 HOST = "127.0.0.1"
 PORT = 8787
@@ -166,6 +218,7 @@ class ProcessManager:
 
 
 PM = ProcessManager()
+SERVER_REF: ThreadingHTTPServer | None = None
 
 
 def _quote_arg(s: str) -> str:
@@ -351,7 +404,7 @@ def pick_folder_dialog() -> str:
         "p = filedialog.askdirectory(title='选择要添加的模型文件夹'); "
         "print(p or '')"
     )
-    res = subprocess.run([os.sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    res = subprocess.run([os.sys.executable, "-c", code], capture_output=True, text=True, timeout=120, creationflags=_NO_WINDOW)
     return (res.stdout or "").strip().replace("/", "\\")
 
 
@@ -438,10 +491,11 @@ def default_profiles() -> list[dict[str, Any]]:
     official_exe = str(
         STRATA_ROOT / "components" / "shapes" / "q4_lite" / "engine" / "0.1.84-windows-x86_64-cuda-cuda13" / "strata.exe"
     )
+    custom_exe = str(STRATA_ROOT / "custom" / "q4_lite-4090" / "strata.exe")
     return [
         {
-            "id": "official-default",
-            "name": "官方默认配置",
+            "id": "official-0184",
+            "name": "默认配置（请在模型设置中选择路径）",
             "exe": official_exe,
             "lib_dirs": [],
             "port": 8080,
@@ -474,7 +528,78 @@ def default_profiles() -> list[dict[str, Any]]:
             "env_text": "",
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         },
+        {
+            "id": "custom-template",
+            "name": "自定义引擎模板 (elastic + smart-k16)",
+            "exe": custom_exe,
+            "lib_dirs": [str(STRATA_ROOT / "custom" / "q4_lite-4090")],
+            "port": 8080,
+            "params": {
+                "pack": "",
+                "native": "",
+                "native_dense_gguf": "",
+                "ple_gguf": "",
+                "ple_io": "direct",
+                "ple_row_cache": "1048576",
+                "expert_profile": "",
+                "expert_cache": "auto",
+                "prefill": "8192",
+                "kv": "int8",
+                "vision": True,
+                "max_context": "1048576",
+                "kv_resident": "32768",
+                "kv_mode": "elastic",
+                "rope_scaling": "yarn",
+                "rope_scale": "4",
+                "expert_topk": "16",
+                "moe_norm_mode": "token_alpha",
+                "moe_adaptive_topk": "0.08",
+                "vram_reserve_mib": "512",
+                "mtp_enabled": True,
+                "mtp_path": "",
+                "spec": "3",
+            },
+            "extra_args": "",
+            "env_text": "",
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        },
     ]
+
+
+def load_ui_state() -> dict[str, Any]:
+    state = {
+        "last_profile_id": None,
+        "model_locks": dict(DEFAULT_UI_STATE["model_locks"]),
+        "theme": None,
+    }
+    if UI_STATE_PATH.is_file():
+        try:
+            raw = json.loads(UI_STATE_PATH.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                if raw.get("last_profile_id") is None or isinstance(raw.get("last_profile_id"), str):
+                    state["last_profile_id"] = raw.get("last_profile_id")
+                if isinstance(raw.get("model_locks"), dict):
+                    state["model_locks"] = {**state["model_locks"], **{k: bool(v) for k, v in raw["model_locks"].items()}}
+                if raw.get("theme") in ("light", "dark", None):
+                    state["theme"] = raw.get("theme")
+        except Exception:
+            pass
+    return state
+
+
+def save_ui_state(patch: dict[str, Any]) -> dict[str, Any]:
+    state = load_ui_state()
+    if "last_profile_id" in patch:
+        val = patch.get("last_profile_id")
+        state["last_profile_id"] = str(val).strip() if val else None
+    if isinstance(patch.get("model_locks"), dict):
+        state["model_locks"] = {**state["model_locks"], **{k: bool(v) for k, v in patch["model_locks"].items()}}
+    if "theme" in patch and patch.get("theme") in ("light", "dark", None):
+        state["theme"] = patch.get("theme")
+    tmp = UI_STATE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(UI_STATE_PATH)
+    return state
 
 
 def load_profiles() -> list[dict[str, Any]]:
@@ -512,10 +637,13 @@ def _desktop_api(
     method: str,
     api_path: str,
     payload: dict[str, Any] | None = None,
-    port: int = STRATA_HOST_DEFAULT_PORT,
+    port: int | None = None,
     timeout: float = 30.0,
 ) -> dict[str, Any]:
-    url = f"http://127.0.0.1:{port}{api_path}"
+    target_port = port if port is not None else discover_desktop_host_port()
+    if target_port is None:
+        raise RuntimeError("未能找到 Strata 桌面版内部控制接口（请确认桌面版已启动）")
+    url = f"http://127.0.0.1:{target_port}{api_path}"
     data = None
     headers = {"Accept": "application/json"}
     if payload is not None:
@@ -583,50 +711,56 @@ def get_desktop_status() -> dict[str, Any]:
             "@{ desktop_pids = $d; engine_pids = $e } | ConvertTo-Json -Compress"
         )
         try:
-            res = subprocess.run(["pwsh", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=8)
+            res = subprocess.run(["pwsh", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=8, creationflags=_NO_WINDOW)
             data = json.loads((res.stdout or "{}").strip() or "{}")
             dp = list(data.get("desktop_pids") or [])
             ep = list(data.get("engine_pids") or [])
         except Exception:
             pass
 
-    host_api_ready = False
-    host_api_url = f"http://127.0.0.1:{STRATA_HOST_DEFAULT_PORT}"
+    host_port = discover_desktop_host_port()
+    host_api_ready = host_port is not None
+    host_api_url = f"http://127.0.0.1:{host_port}" if host_port is not None else None
     loaded_instances: list[dict[str, Any]] = []
-    try:
-        native_state = _desktop_api("GET", "/api/native", timeout=3.0)
-        host_api_ready = True
-        for inst in native_state.get("instances") or []:
-            loaded_instances.append({
-                "id": inst.get("id"),
-                "model": inst.get("model"),
-                "label": inst.get("label") or inst.get("model"),
-                "status": inst.get("status"),
-                "port": inst.get("port"),
-            })
-    except Exception:
-        pass
+    if host_port is not None:
+        try:
+            native_state = _desktop_api("GET", "/api/native", port=host_port, timeout=3.0)
+            for inst in native_state.get("instances") or []:
+                loaded_instances.append({
+                    "id": inst.get("id"),
+                    "model": inst.get("model"),
+                    "label": inst.get("label") or inst.get("model"),
+                    "status": inst.get("status"),
+                    "port": inst.get("port"),
+                })
+        except Exception:
+            host_api_ready = False
+            host_api_url = None
 
     return {
         "running": bool(dp or ep or host_api_ready),
         "desktop_pids": dp,
         "engine_pids": ep,
         "host_api_ready": host_api_ready,
-        "host_api_url": host_api_url if host_api_ready else None,
+        "host_api_url": host_api_url,
+        "host_port": host_port,
         "loaded_instances": loaded_instances,
     }
 
 
 def hotswap_desktop_model(profile: dict[str, Any]) -> dict[str, Any]:
     """Unload active model(s) inside running Desktop, update config, and load the new model without closing Desktop/tunnel."""
-    native_state = _desktop_api("GET", "/api/native", timeout=5.0)
+    host_port = discover_desktop_host_port()
+    if host_port is None:
+        raise RuntimeError("未能连上 Strata 桌面版内部控制接口")
+    native_state = _desktop_api("GET", "/api/native", port=host_port, timeout=5.0)
     unloaded: list[dict[str, Any]] = []
 
     for inst in list(native_state.get("instances") or []):
         inst_id = inst.get("id")
         if not inst_id:
             continue
-        _desktop_api("POST", f"/api/native/instances/{inst_id}/unload", {}, timeout=60.0)
+        _desktop_api("POST", f"/api/native/instances/{inst_id}/unload", {}, port=host_port, timeout=60.0)
         unloaded.append({
             "id": inst_id,
             "model": inst.get("model"),
@@ -640,12 +774,15 @@ def hotswap_desktop_model(profile: dict[str, Any]) -> dict[str, Any]:
         "POST",
         "/api/native/operations",
         {"kind": "load", "args": {"model": model_id}},
+        port=host_port,
         timeout=30.0,
     )
     return {
         "launched": True,
         "hotswapped": True,
         "restarted": False,
+        "auto_loaded": True,
+        "host_port": host_port,
         "unloaded": unloaded,
         "model_id": model_id,
         "synced": True,
@@ -659,6 +796,35 @@ def hotswap_desktop_model(profile: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def wait_and_load_desktop_model(model_id: str, timeout_s: float = 35.0) -> dict[str, Any] | None:
+    """After cold-starting/restarting Desktop, wait for its host API and trigger model load automatically."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        port = discover_desktop_host_port()
+        if port is not None:
+            try:
+                job = _desktop_api(
+                    "POST",
+                    "/api/native/operations",
+                    {"kind": "load", "args": {"model": model_id}},
+                    port=port,
+                    timeout=30.0,
+                )
+                return {
+                    "host_port": port,
+                    "job": {
+                        "id": job.get("id"),
+                        "kind": job.get("kind"),
+                        "state": job.get("state"),
+                        "model": job.get("model") or model_id,
+                    },
+                }
+            except Exception:
+                pass
+        time.sleep(1.0)
+    return None
+
+
 def stop_desktop_processes() -> list[int]:
     if os.name != "nt":
         return []
@@ -668,7 +834,7 @@ def stop_desktop_processes() -> list[int]:
         return []
     ps_ids = ",".join(str(int(p)) for p in pids)
     ps = f"Stop-Process -Id {ps_ids} -Force -ErrorAction SilentlyContinue"
-    subprocess.run(["pwsh", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=10)
+    subprocess.run(["pwsh", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=10, creationflags=_NO_WINDOW)
     time.sleep(1.5)
     return pids
 
@@ -778,6 +944,7 @@ class Handler(BaseHTTPRequestHandler):
                 "engines": scan_engines(),
                 "assets": scan_assets(),
                 "profiles": load_profiles(),
+                "ui_state": load_ui_state(),
                 "status": PM.status(),
                 "log": read_log_tail(120),
                 "default_lib_dirs": DEFAULT_LIB_DIRS,
@@ -794,6 +961,56 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/desktop-status":
             self._send_json(HTTPStatus.OK, get_desktop_status())
+            return
+
+        if path == "/api/telemetry":
+            try:
+                gpu: dict[str, Any] = {}
+                logs: dict[str, Any] = {}
+                if OPT4090_DIR and OPT4090_DIR.is_dir():
+                    import sys as _sys
+                    if str(OPT4090_DIR) not in _sys.path:
+                        _sys.path.insert(0, str(OPT4090_DIR))
+                    import v12_telemetry as _vt
+                    for lp in (
+                        LAST_LOG_PATH,
+                        STRATA_INSTALL_DIR / "strata-qwen4-35b-a3b-ud-q8_k_xl.log",
+                        STRATA_INSTALL_DIR / "strata-qwen4-35b-a3b-ud-q4_k_m.log",
+                    ):
+                        if lp.is_file():
+                            recs = _vt.parse_log_text(lp.read_text(encoding="utf-8", errors="replace"))
+                            logs[lp.name] = _vt.summarize_records(recs)
+                    gpu = _vt.gpu_snapshot()
+                else:
+                    try:
+                        res = subprocess.run(
+                            ["nvidia-smi", "--query-gpu=name,memory.total,memory.used,memory.free,utilization.gpu,temperature.gpu,driver_version", "--format=csv,noheader,nounits"],
+                            capture_output=True, text=True, timeout=4, creationflags=_NO_WINDOW,
+                        )
+                        line = (res.stdout or "").strip().splitlines()[0] if res.returncode == 0 and (res.stdout or "").strip() else ""
+                        parts = [x.strip() for x in line.split(",")]
+                        if len(parts) >= 7:
+                            gpu = {
+                                "name": parts[0],
+                                "vram_total_mib": int(float(parts[1])),
+                                "vram_used_mib": int(float(parts[2])),
+                                "vram_free_mib": int(float(parts[3])),
+                                "gpu_util_pct": int(float(parts[4])),
+                                "temp_c": int(float(parts[5])),
+                                "driver": parts[6],
+                            }
+                    except Exception:
+                        gpu = {}
+                self._send_json(HTTPStatus.OK, {"gpu": gpu, "logs": logs})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})
+            return
+
+        if path == "/api/calibrated-profiles":
+            if CALIBRATED_PATH.is_file():
+                self._send_json(HTTPStatus.OK, json.loads(CALIBRATED_PATH.read_text(encoding="utf-8")))
+            else:
+                self._send_json(HTTPStatus.OK, {"profiles": []})
             return
 
         if path == "/api/scan-assets":
@@ -840,7 +1057,12 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     profiles.append(record)
                 save_profiles(profiles)
-                self._send_json(HTTPStatus.OK, {"profile": record, "profiles": profiles})
+                ui_state = save_ui_state({"last_profile_id": pid})
+                self._send_json(HTTPStatus.OK, {"profile": record, "profiles": profiles, "ui_state": ui_state})
+                return
+
+            if path == "/api/ui-state":
+                self._send_json(HTTPStatus.OK, {"ui_state": save_ui_state(body)})
                 return
 
             if path == "/api/launch":
@@ -851,6 +1073,15 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/stop":
                 res = PM.stop()
                 self._send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/shutdown":
+                self._send_json(HTTPStatus.OK, {"shutdown": True})
+                if SERVER_REF is not None:
+                    def _do_shutdown() -> None:
+                        time.sleep(0.15)
+                        SERVER_REF.shutdown()
+                    threading.Thread(target=_do_shutdown, daemon=True).start()
                 return
 
             if path == "/api/apply-strata-config":
@@ -900,6 +1131,11 @@ class Handler(BaseHTTPRequestHandler):
                     target = str(STRATA_DESKTOP_EXE)
                 else:
                     raise FileNotFoundError(f"未找到 Strata 桌面版入口: {STRATA_DESKTOP_LNK} 或 {STRATA_DESKTOP_EXE}")
+
+                auto_load_res = None
+                if sync_res and sync_res.get("model_id") and body.get("auto_load", True):
+                    auto_load_res = wait_and_load_desktop_model(sync_res["model_id"], timeout_s=35.0)
+
                 self._send_json(HTTPStatus.OK, {
                     "launched": True,
                     "hotswapped": False,
@@ -908,6 +1144,9 @@ class Handler(BaseHTTPRequestHandler):
                     "sync_result": sync_res,
                     "restarted": bool(body.get("restart")),
                     "stopped_pids": stopped_pids,
+                    "auto_loaded": auto_load_res is not None,
+                    "auto_load_result": auto_load_res,
+                    "model_id": sync_res.get("model_id") if sync_res else None,
                 })
                 return
 
@@ -932,10 +1171,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    global SERVER_REF
     open_browser = "--no-browser" not in os.sys.argv
     server = ThreadingHTTPServer((HOST, PORT), Handler)
+    SERVER_REF = server
     url = f"http://{HOST}:{PORT}/"
-    print(f"Strata配置启动器 running at {url}")
+    if os.sys.stdout is not None:
+        print(f"Strata配置启动器 running at {url}")
     if open_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:
