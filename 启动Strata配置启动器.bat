@@ -3,10 +3,15 @@ chcp 65001 >nul
 title Strata配置启动器
 cd /d "%~dp0"
 
-netstat -ano | findstr ":8787" | findstr "LISTENING" >nul
+curl.exe --noproxy "*" -fs --max-time 2 http://127.0.0.1:8787/api/health >nul
 if %errorlevel%==0 (
     start "" "http://127.0.0.1:8787/"
     exit /b 0
+)
+
+if not exist "%~dp0launcher_core.pyd" (
+    call build.cmd
+    if errorlevel 1 exit /b 1
 )
 
 where pythonw >nul 2>nul

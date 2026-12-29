@@ -16,7 +16,7 @@
   </script>
   <style>
 *{box-sizing:border-box}
-:root{--blue:#305eeb;--line:#e1e6ef;--ink:#18243a;--muted:#64738a}
+:root{--blue:#305eeb;--line:#e1e6ef;--ink:#18243a;--muted:#64738a;--drop-marker-color:#305eeb}
 body{margin:0;background:#f5f7fb;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button,input,select,textarea{font:inherit;color:inherit;border:1px solid #d6deea;background:white;border-radius:8px;min-width:0}
@@ -32,24 +32,80 @@ small{border-left:1px solid #d5ddea;padding-left:14px;font:600 16px "Segoe UI";c
 .status-pill{font-size:14px;color:#56647a}
 .dot{width:8px;height:8px;border-radius:50%;background:#94a1b3;box-shadow:0 0 0 4px #f0f3f7}
 .running .dot{background:#09a775;box-shadow:0 0 0 4px #dcf8ec}
+.loading .dot{background:#e08a00;box-shadow:0 0 0 4px #fff1d6;animation:pulseDot 1.3s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.4}}
 .primary,#btnStop{background:var(--blue);border:none;color:white;padding:11px 23px;font-weight:600;box-shadow:0 3px 7px #1749cb24}
 .primary:hover{background:#204dcc}
 #btnStop{background:#c73446}
 #btnStartDesktop{padding:10px 16px;font-weight:600}
 #btnStart svg,#btnStop svg{fill:currentColor}
-#btnStop:disabled,.running + #btnStart{display:none}
+#btnStop:disabled,.running ~ #btnStart,.loading ~ #btnStart{display:none}
 .app{display:grid;grid-template-columns:clamp(246px,21vw,308px) minmax(0,1fr)}
 aside{background:white;border-right:1px solid var(--line);padding:28px 16px 20px;display:flex;flex-direction:column;position:sticky;top:74px;height:calc(100dvh - 74px);overflow:auto}
-.aside-title{font-weight:600;justify-content:space-between;padding:0 9px 18px;font-size:16px}
-#btnNewProfile,#btnApplyStrata,.p-del,.p-info{border:none;background:transparent;padding:4px;color:var(--blue);font-size:14px;gap:4px}
-.profile-item{border-radius:9px;padding:11px 9px;gap:4px;margin-bottom:6px;cursor:pointer}
+.aside-title{font-weight:600;justify-content:space-between;padding:0 6px 14px;font-size:16px;gap:6px}
+.aside-actions{display:flex;align-items:center;gap:4px;flex:none}
+#btnNewFolder,#btnNewProfile,#btnApplyStrata,.p-info{border:none;background:transparent;padding:4px;color:var(--blue);font-size:14px;gap:4px}
+#btnNewFolder,#btnNewProfile{padding:4px 7px;font-size:13px;border-radius:7px}
+#btnNewFolder:hover,#btnNewProfile:hover{background:#eef3ff;color:var(--blue)}
+#btnNewFolder svg,#btnNewProfile svg{width:15px;height:15px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.is-reordering,html.is-reordering *{cursor:grabbing!important}
+#profileList{position:relative;padding-bottom:14px}
+#profileList[data-drop="line"]::before{content:'';position:fixed;left:calc(var(--drop-x,0px) - 4px);top:calc(var(--drop-y,0px) - 4px);width:8px;height:8px;border-radius:50%;border:2px solid var(--drop-marker-color);background:white;pointer-events:none;z-index:40}
+#profileList[data-drop="line"]::after{content:'';position:fixed;left:calc(var(--drop-x,0px) + 4px);top:calc(var(--drop-y,0px) - 1px);width:max(0px,calc(var(--drop-w,0px) - 4px));height:2px;border-radius:2px;background:var(--drop-marker-color);pointer-events:none;z-index:40}
+.drag-handle{flex:none;width:20px;height:26px;padding:0;border:none;border-radius:6px;background:transparent;color:var(--muted);opacity:.45;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;justify-content:center}
+.drag-handle svg{width:14px;height:14px}
+.drag-handle:is(:hover,:focus-visible),.profile-item:is(:hover,:focus-within)>.drag-handle,summary.folder-head:is(:hover,:focus-within)>.drag-handle{opacity:1;color:var(--blue);background:rgba(48,94,235,.08)}
+.drag-handle[aria-pressed="true"]{opacity:1;color:white;background:var(--blue)}
+.profile-item:has(>.drag-handle:focus-visible),summary.folder-head:has(>.drag-handle:focus-visible){outline:2px solid var(--blue);outline-offset:1px}
+.profile-item{position:relative;border-radius:9px;padding:7px 6px;gap:4px;margin-bottom:5px;cursor:pointer;scroll-margin:14px;view-transition-name:match-element;transition:background .15s}
 .profile-item:hover{background:#f6f8fc}
 .active{background:#eaf0ff!important;color:#244fcf}
-.p-info{flex:1;justify-content:flex-start;gap:10px;color:inherit;white-space:normal;text-align:left;font-size:15px;overflow-wrap:anywhere}
-.p-info svg{width:20px;height:20px}
-.p-del{color:#7b899f;visibility:hidden}
-.profile-item:is(:hover,:focus-within) .p-del,.p-del:focus{visibility:visible}
-.p-del:hover{color:#c12640}
+.p-info{flex:1;min-width:0;justify-content:flex-start;gap:8px;padding:3px 4px;color:inherit;text-align:left;font-size:14px;overflow:hidden}
+.p-info svg{width:17px;height:17px;flex:none}
+.p-name{display:flex;flex-direction:column;min-width:0;flex:1;overflow:hidden}
+.p-name-main{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-name-sub{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-folder{margin-top:0;margin-bottom:6px;border-radius:10px;scroll-margin:14px;view-transition-name:match-element}
+summary.folder-head{position:relative;width:100%;display:flex;align-items:center;gap:4px;padding:7px 6px;border-radius:9px;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;list-style:none;-webkit-user-select:none;user-select:none;border:1px solid transparent;transition:background .15s,border-color .15s}
+summary.folder-head::before{display:none}
+summary.folder-head::-webkit-details-marker{display:none}
+summary.folder-head:hover{background:#f3f6fc;color:var(--ink)}
+summary.folder-head[data-drop-into="true"],.folder-empty[data-drop-into="true"]{background:#e6efff!important;border-color:var(--drop-marker-color)!important;box-shadow:inset 0 0 0 1px var(--drop-marker-color)}
+.f-chevron{width:14px;height:14px;flex:none;color:var(--muted);transition:transform .16s ease}
+details.profile-folder[open]>summary.folder-head .f-chevron{transform:rotate(90deg)}
+.f-icon{width:16px;height:16px;flex:none;color:var(--blue)}
+.f-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-count{flex:none;font-size:11.5px;font-weight:600;color:var(--muted);background:rgba(100,115,138,.12);padding:1px 6px;border-radius:999px;margin-right:2px}
+.folder-body{margin-left:11px;padding-left:8px;border-left:2px solid var(--line);padding-top:4px;min-height:10px}
+.folder-empty{font-size:12px;color:var(--muted);padding:8px 10px;margin:2px 0 6px;border:1px dashed var(--line);border-radius:8px;text-align:center;transition:background .15s,border-color .15s}
+.item-actions{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:1px;opacity:0;pointer-events:none;padding:2px 3px;border-radius:7px;background:rgba(246,248,252,.94);box-shadow:-6px 0 10px rgba(246,248,252,.9);transition:opacity .12s}
+.profile-item.active .item-actions{background:rgba(234,240,255,.96);box-shadow:-6px 0 10px rgba(234,240,255,.92)}
+.profile-item:is(:hover,:focus-within)>.item-actions,summary.folder-head:is(:hover,:focus-within)>.item-actions,.item-actions:focus-within{opacity:1;pointer-events:auto}
+[data-renaming="true"]>.item-actions{display:none!important}
+.p-edit,.p-move,.p-del{border:none;background:transparent;padding:4px;width:24px;height:24px;border-radius:6px;color:#7b899f;gap:0;flex:none}
+.p-edit svg,.p-move svg,.p-del svg{width:14px;height:14px}
+.p-edit:hover,.p-move:hover{color:var(--blue);background:rgba(48,94,235,.1)}
+.p-del:hover{color:#c12640;background:rgba(193,38,64,.1)}
+.is-dragging{position:relative;z-index:30;opacity:.94;box-shadow:0 10px 26px rgba(15,29,58,.22);pointer-events:none;background:white}
+.is-kb-grabbed{position:relative;z-index:20;box-shadow:0 6px 20px rgba(48,94,235,.22);outline:2px solid var(--blue);outline-offset:1px;transform:scale(1.01)}
+.profile-item.is-kb-grabbed{flex-wrap:wrap}
+.kb-hint{display:none;flex-basis:100%;font-size:11px;color:var(--blue);padding:2px 6px 0 26px;line-height:1.3}
+.profile-item.is-kb-grabbed>.kb-hint,.profile-folder.is-kb-grabbed>.kb-hint{display:block}
+.inline-rename-input{flex:1;min-width:0;width:100%;padding:3px 7px;font-size:14px;font-weight:500;line-height:1.35;border:1.5px solid var(--blue);border-radius:6px;background:white;color:var(--ink)}
+.sidebar-menu{position:fixed;z-index:60;min-width:196px;max-width:260px;max-height:70vh;overflow:auto;background:white;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 12px 32px rgba(15,29,58,.18);display:flex;flex-direction:column;gap:2px}
+.sidebar-menu button{justify-content:flex-start;border:none;background:transparent;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--ink);width:100%;text-align:left;gap:8px}
+.sidebar-menu button:hover:not(:disabled){background:#eef3ff;color:var(--blue)}
+.sidebar-menu button:disabled{opacity:.42;cursor:not-allowed}
+.sidebar-menu .menu-sep{height:1px;background:var(--line);margin:4px 4px}
+.sidebar-menu .menu-label{font-size:11px;color:var(--muted);padding:4px 10px 2px;font-weight:600}
+.sidebar-menu .menu-check{width:14px;text-align:center;color:var(--blue);font-weight:700;flex:none}
+.sidebar-menu .menu-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(forced-colors:active){:root{--drop-marker-color:Highlight}}
+@media(prefers-reduced-motion:reduce){
+  .f-chevron,.profile-item,summary.folder-head,.folder-empty,.item-actions,.is-kb-grabbed{transition:none!important;animation:none!important}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
 #btnApplyStrata{margin-top:auto;color:#506079;border-top:1px solid var(--line);border-radius:0;padding:18px 0 0;gap:9px}
 #btnApplyStrata:hover,.p-info:hover{color:var(--blue)}
 main{width:min(100%,1120px);margin:auto;padding:30px clamp(22px,3.3vw,54px) 32px;align-self:start;margin-block:0}
@@ -74,6 +130,15 @@ h2 span,h2 button{margin-left:auto;font-size:14px;color:var(--muted);font-weight
 .field :is(input:not([type=checkbox]),textarea){padding:10px 13px;width:100%;display:block}
 .field select{padding:10px 38px 10px 13px;width:100%;display:inline-block;vertical-align:top}
 .field :is(input,textarea,select):focus{outline:none;border-color:#7297ff;box-shadow:0 0 0 3px #e8efff}
+.combo-custom{margin-top:6px}
+.field select:disabled{opacity:.5;cursor:not-allowed}
+.field-hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4}
+.field-label-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.field-label-row>label:first-child{margin-bottom:0}
+.sgf-toggle{display:inline-flex;align-items:center;gap:5px;margin-left:auto;margin-bottom:0!important;font-size:12px!important;font-weight:500!important;color:var(--muted)!important;cursor:pointer;white-space:nowrap}
+.sgf-toggle input[type=checkbox]{width:30px;height:18px;margin:0}
+.sgf-toggle input[type=checkbox]:before{width:12px;height:12px;margin:3px}
+.sgf-toggle input[type=checkbox]:checked:before{transform:translateX(12px)}
 select{cursor:pointer;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;appearance:none!important;-webkit-appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364738a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px 16px}
 select::picker-icon{display:none}
 select::-ms-expand{display:none}
@@ -103,28 +168,20 @@ input[type=checkbox]:checked{background:var(--blue)}
 input[type=checkbox]:before{content:'';display:block;background:white;width:15px;height:15px;border-radius:50%;margin:3px;transition:transform .15s}
 input[type=checkbox]:checked:before{transform:translateX(15px)}
 .help-tip{color:#74839b;border:1px solid #9ba9be;border-radius:50%;font:600 11px/14px "Segoe UI";width:16px;text-align:center;cursor:help;flex:none}
-.lock-btn{margin-left:2px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:2px 8px;font-size:12px;gap:5px;line-height:1.4;cursor:pointer;font-weight:500}
-.lock-btn svg{width:13px;height:13px}
-.lock-btn.locked{color:#acc6ff;border-color:#415b8b;background:rgba(48,94,235,.14)}
-.lock-btn:hover{border-color:#7297ff;color:var(--blue)}
 .tip-bubble,.toast{position:fixed;z-index:8;background:#1a2840;color:white;font:14px/1.7 "Microsoft YaHei UI";text-align:left;padding:12px 16px;box-shadow:0 5px 18px #10204025;border-radius:9px;width:min(340px,92vw);display:none;pointer-events:none;overflow-wrap:anywhere}
 .toast{bottom:24px;left:50%;transform:translateX(-50%);width:fit-content;max-width:90vw}
 .toast.err{background:#ae293d}
 .show{display:block}
 #cmdPreview,#logBox{background:#172236;color:#e2ebff;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace;border-radius:9px;padding:18px;max-height:50vh;overflow:auto}
-#profilesToggle{display:none}
 .p-name span{display:block;color:var(--muted);font-size:14px}
 @media(max-width:960px){
 .app{display:block}
 aside{position:static;height:auto;display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line)}
 .aside-title{padding:0;font-size:0;gap:0}
 aside{flex-wrap:wrap}
-#profilesToggle{display:flex;padding:5px 10px;font-size:14px}
-#profileList{display:none;order:4;width:100%}
-#profilesToggle[aria-expanded=true]~#profileList{display:block}
-.profile-item{padding:5px;margin:0;white-space:nowrap}
-.p-info{white-space:normal}
-.p-del{visibility:visible}
+#profileList{order:4;width:100%}
+.profile-item{padding:5px;margin:0 0 4px}
+.item-actions{position:static;transform:none;opacity:1;pointer-events:auto;background:transparent!important;box-shadow:none!important;padding:0}
 #btnApplyStrata{margin:0 0 0 auto;padding:6px;border:none}
 .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -132,7 +189,7 @@ aside{flex-wrap:wrap}
 header{height:60px;padding:0 13px;gap:12px}
 .brand{font-size:16px;gap:6px}
 .brand svg{width:29px;height:29px}
-small,nav svg,.toolbar button svg,#btnStart svg,#btnStop svg{display:none}
+small{display:none}
 .status-pill{font-size:12px;line-height:1.2}
 .primary,#btnStop{padding:9px 12px;font-size:14px}
 #btnStartDesktop{padding:8px 10px;font-size:13px}
@@ -150,7 +207,7 @@ section{padding:17px}
 .switch-row{gap:15px}
 h2 span{font-size:12px}
 }
-@media(pointer:coarse){.p-del{visibility:visible}}
+@media(pointer:coarse){.item-actions{position:static;transform:none;opacity:1;pointer-events:auto;background:transparent!important;box-shadow:none!important;padding:0}}
 #themeToggle{padding:9px;color:var(--muted);flex:none}
 #themeToggle:hover{color:var(--blue)}
 #themeToggle svg{width:20px;height:20px}
@@ -166,6 +223,7 @@ h2 span{font-size:12px}
   color-scheme:dark;
   --blue:#90afff;--ink:#e7edf8;--muted:#a7b6ce;--line:#2d394e;
   --panel:#182131;--control:#101827;--border:#39475f;
+  --drop-marker-color:#90afff;
 }
 [data-theme=dark] {
   body{background:#0f1520}
@@ -173,13 +231,31 @@ h2 span{font-size:12px}
   small,nav{border-color:var(--line)}
   button,input,select,textarea{background:var(--control);border-color:var(--border)}
   select{background-color:var(--control);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7b6ce' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px 16px}
-  nav button,.name input,.profile-item button{background:transparent;border-color:transparent}
-  button:hover,.profile-item:hover{background:#233149;border-color:#526891}
+  nav button,.name input,.profile-item button,summary.folder-head button{background:transparent;border-color:transparent}
+  button:hover,.profile-item:hover,summary.folder-head:hover{background:#233149;border-color:#526891}
+  #btnNewFolder:hover,#btnNewProfile:hover{background:#233149;color:var(--blue)}
   .active{background:#253b65!important;color:#b7ceff}
+  summary.folder-head{color:var(--ink)}
+  summary.folder-head[data-drop-into="true"],.folder-empty[data-drop-into="true"]{background:#1e335a!important;border-color:var(--drop-marker-color)!important}
+  .f-count{background:rgba(167,182,206,.16);color:#c2d0e6}
+  .item-actions{background:rgba(35,49,73,.94);box-shadow:-6px 0 10px rgba(35,49,73,.9)}
+  .profile-item.active .item-actions{background:rgba(37,59,101,.96);box-shadow:-6px 0 10px rgba(37,59,101,.92)}
+  .p-edit,.p-move,.p-del{color:var(--muted)}
+  .p-edit:hover,.p-move:hover{color:var(--blue);background:rgba(144,175,255,.15)}
+  .p-del:hover{color:#ff8995;background:rgba(255,137,149,.14)}
+  .drag-handle:is(:hover,:focus-visible),.profile-item:is(:hover,:focus-within)>.drag-handle,summary.folder-head:is(:hover,:focus-within)>.drag-handle{color:var(--blue);background:rgba(144,175,255,.14)}
+  .drag-handle[aria-pressed="true"]{color:#0f1520;background:var(--blue)}
+  .is-dragging{background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.48)}
+  #profileList[data-drop="line"]::before{background:var(--panel)}
+  .inline-rename-input{background:var(--control);color:var(--ink);border-color:var(--blue)}
+  .sidebar-menu{background:var(--panel);border-color:#3a4b68;box-shadow:0 14px 36px rgba(0,0,0,.5)}
+  .sidebar-menu button{color:var(--ink);background:transparent}
+  .sidebar-menu button:hover:not(:disabled){background:#253756;color:var(--blue)}
   .status-pill,nav button,summary,#btnApplyStrata{color:#b6c4da}
   .field label{color:#d0daeb}
   .dot{box-shadow:0 0 0 4px #283447}
   .running .dot{background:#43d8a7;box-shadow:0 0 0 4px #193b38}
+  .loading .dot{background:#ffb84d;box-shadow:0 0 0 4px #3c2f16}
   .brand svg{color:#3865dc}
   .primary,input[type=checkbox]:checked{background:#3865dc}
   .primary:hover{background:#2954c4}
@@ -201,7 +277,51 @@ h2 span{font-size:12px}
   .badge-hot{background:#12382f;color:#52e3b0}
   .badge-reload{background:#3a2f15;color:#ffd06b}
   .badge-p3{background:#3e1f28;color:#ff8ea3}
+  .api-panel{background:var(--panel);border-color:var(--line)}
+  .api-chip{background:#121b2c;border-color:#2b3a55}
+  .api-chip code{color:#cfe0ff}
+  dialog.conflict-dialog{background:var(--panel);color:var(--ink);border-color:#3b4d6d}
+  .conflict-item{background:#121b2c;border-color:#304160}
+  .conflict-note{background:#152538;border-color:#29466a;color:#a9c7ef}
 }
+.api-panel{margin:16px 0 4px;padding:14px 18px;background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 5px #16295204}
+.api-panel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.api-panel-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.api-phase{display:inline-flex;align-items:center;gap:7px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#eef2f8;color:#4f5f78}
+.api-phase.loading{background:#fff3d6;color:#996500}
+.api-phase.ready{background:#dcf8ec;color:#087a56}
+.api-panel-meta{margin-left:auto;font-size:12px;color:var(--muted)}
+.api-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.api-chip{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#f9fbff;min-width:0}
+.api-chip-body{flex:1;min-width:0}
+.api-chip-label{font-size:11px;color:var(--muted);line-height:1.25}
+.api-chip code{display:block;font:12.5px/1.4 Consolas,monospace;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.api-copy{padding:4px 9px;font-size:12px;border-radius:6px;flex:none}
+.api-cfg-row{display:grid;gap:18px 22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.key-input-wrap{display:flex;gap:8px;align-items:center}
+.key-field{position:relative;flex:1;min-width:0}
+.key-field input:not(:focus):not(:placeholder-shown){-webkit-text-fill-color:transparent;color:transparent}
+.key-field:has(input:not(:focus):not(:placeholder-shown))::after{content:"********";position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;font:14px monospace}
+#p_api_key::-ms-reveal{display:none}
+.key-input-wrap button{padding:9px 11px;font-size:13px;flex:none}
+.compat-switch-box{display:flex;flex-direction:column;justify-content:center}
+.compat-switch-box label.check{margin-bottom:4px;cursor:pointer}
+@media(max-width:640px){.api-cfg-row{grid-template-columns:minmax(0,1fr)}}
+/* Modern Web Guidance: native modal <dialog> scroll containment & backdrop */
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain;background:rgba(12,18,30,.52);backdrop-filter:blur(2px)}
+dialog.conflict-dialog{width:min(540px,92vw);padding:24px 26px;border:1px solid var(--line);border-radius:16px;background:white;color:var(--ink);box-shadow:0 20px 50px rgba(10,20,40,.28)}
+dialog.conflict-dialog h1{margin:0 0 8px;font-size:19px;line-height:1.35;display:flex;align-items:center;gap:9px}
+dialog.conflict-dialog h1 svg{width:22px;height:22px;color:#d97706}
+.conflict-lead{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.55}
+.conflict-list{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.conflict-item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f8faff}
+.conflict-item strong{display:block;font-size:14px;margin-bottom:2px}
+.conflict-item span{display:block;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.conflict-note{padding:9px 12px;border:1px solid #d7e5ff;border-radius:9px;background:#f2f6ff;color:#2b4a86;font-size:12.5px;line-height:1.45;margin-bottom:18px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin:0}
+.btn-danger{background:#c73446;border-color:#c73446;color:white;font-weight:600;padding:10px 18px}
+.btn-danger:hover{background:#ad2637;border-color:#ad2637;color:white}
 .tel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .gm-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#f9fbff}
 .gm-card .k{font-size:12px;color:var(--muted);margin-bottom:4px}
@@ -221,41 +341,365 @@ h2 span{font-size:12px}
 .preset-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#f9fbff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .preset-card .meta{font-size:12px;color:var(--muted);margin-top:3px}
 .gm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ngram-card{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(48,94,235,0.03);display:grid;gap:10px}
+.ngram-card legend{font-size:13px;font-weight:600;padding:0 6px;color:var(--ink)}
+.ngram-switches{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.ngram-switch-label{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.ngram-switch-label input[type="checkbox"][switch]{accent-color:#305eeb;width:36px;height:20px;cursor:pointer;vertical-align:middle}
+.ngram-switch-label input[type="checkbox"][switch]:focus-visible,.ngram-path-row button:focus-visible,.ngram-path-row input:focus-visible{outline:2px solid #305eeb;outline-offset:2px}
+.ngram-path-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ngram-path-row input[type="text"]{flex:1 1 280px;min-width:200px}
+@media (prefers-color-scheme:dark){.ngram-card{background:rgba(96,138,255,0.06)}}
+[data-theme="dark"] .ngram-card{background:rgba(96,138,255,0.06)}
+header{gap:9px;padding-inline:clamp(12px,2vw,32px)}
+.brand{gap:8px;white-space:nowrap;order:-2;margin-right:0}
+.brand span{font-size:15px;color:var(--muted)}
+header button,header #btnStartDesktop,header #btnStop{height:40px;padding:0 12px;font-size:14px;gap:7px;flex:none}
+header #btnShutdown,header #themeToggle{width:40px;padding:0;border-color:transparent;background:transparent;color:var(--muted)}
+header #btnShutdown:hover{background:#dc354515;color:#df4557}
+#btnShutdown span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+.status-pill{order:-1;white-space:nowrap;margin-inline:8px auto}
+#themeToggle{order:1}
+#btnShutdown{order:2}
+header :is(#btnSubstrate,#btnHotReload){position:relative;width:34px;height:32px;padding:0;justify-content:center;overflow:visible}
+header :is(#btnSubstrate,#btnHotReload) span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+header #btnSubstrate[aria-pressed=true]{color:var(--ink);background:var(--hover)}
+header button[data-source="manual"],header button[data-source="ai"]{outline:2px solid #18b87a;outline-offset:-2px}
+header button[data-source="ai"]{outline-color:#fb923c}
+header button[data-source="ai"]::after{content:"AI";position:absolute;right:-3px;bottom:-3px;z-index:1;background:#fb923c;color:#231609;font:800 10px/13px system-ui;padding:0 2px;border-radius:4px;pointer-events:none}
+nav{gap:clamp(10px,3vw,36px);margin:14px 0 18px}
+nav button{padding:12px 6px;gap:7px}
+.api-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.api-copy{padding:7px;background:transparent;border-color:transparent;color:var(--muted)}
+.api-copy svg{width:16px;height:16px}
+.name input{min-width:0}
+@media(max-width:1180px){
+ .brand span{display:none}
+ #btnHotReload span,#btnStartDesktop span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+ header #btnHotReload,header #btnStartDesktop{padding:0;width:40px}
+}
+@media(max-width:900px){
+ #btnSubstrate span,#btnSaveAs span,#btnNewFolder span,#btnNewProfile span,#btnApplyStrata span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+ header #btnSubstrate,#btnSaveAs,#btnNewFolder,#btnNewProfile,#btnApplyStrata{width:38px;height:38px;padding:0}
+ #btnApplyStrata:after{content:none}
+ #btnNewFolder svg,#btnNewProfile svg{width:18px;height:18px}
+}
+@media(max-width:720px){
+ header{height:auto;display:grid;grid-template-columns:repeat(4,40px) 1fr 40px;gap:6px;padding:8px 12px}
+ .brand{grid-column:1/4;font-size:17px}
+ .status-pill{grid-column:4/-1;justify-self:end;margin:0 2px;font-size:12px;min-width:0}
+ #statusText{overflow:hidden;text-overflow:ellipsis}
+ #themeToggle{order:0}
+ header #btnStart,header #btnStop{padding:0 5px}
+ nav{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+ nav button{flex-direction:column;gap:4px;padding:8px 0;font-size:13px}
+ .api-panel{padding:12px}
+ .api-panel-meta{margin:0}
+ .grid,.grid-3{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:390px){
+ header{gap:4px;padding-inline:8px;grid-template-columns:repeat(4,36px) 1fr 36px}
+ header button[id]:not(#btnStart):not(#btnStop){width:36px}
+ header #btnStart,header #btnStop{font-size:13px;gap:3px}
+ .brand svg{display:block;width:24px;height:24px}
+}
+.toolbar button{flex:none}
+.api-panel-head{margin:0}
+.api-grid{margin-top:10px}
+.api-grid[hidden]{display:none}
+#apiExpand{padding:5px;border:0;background:transparent;color:var(--muted)}
+#apiExpand[aria-expanded=true] svg{transform:rotate(180deg)}
+@media(max-width:720px){
+ .api-panel-meta{order:1;width:100%}
+ #apiExpand{margin-left:auto}
+ .api-panel-head{row-gap:4px}
+ #btnSave span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+ #btnSave{width:38px;height:38px}
+}
+/* Desktop shell */
+:root{--surface:#fff;--rail:#f7f7f8;--hover:#eaeaec;--line:#e5e5e8;--ink:#202124;--muted:#686973;--blue:#4966ec}
+:root[data-theme=dark]{--surface:#191a1e;--rail:#141519;--hover:#2b2c33;--line:#33343b;--ink:#eeeef2;--muted:#abadb8;--panel:var(--surface);--control:#202126;--border:#393a42}
+html body{font-size:13px;background:var(--surface)}
+html header{background:var(--rail);border-color:var(--line)}
+body :is(button,input,textarea,select){border-radius:6px;border-color:var(--line)}
+body button{padding:6px 10px;gap:6px}
+body svg{width:16px;height:16px}
+body .toolbar{position:sticky;top:46px;background:var(--surface);padding:0 18px;height:50px;border-bottom:1px solid var(--line);z-index:3;gap:8px}
+.toolbar .name input{font-size:14px;font-weight:600}
+.toolbar .name{gap:6px}
+.finder{position:absolute;left:50%;transform:translateX(-50%);width:clamp(230px,26vw,400px);display:flex;align-items:center;color:var(--muted)}
+.finder svg{position:absolute;left:10px}
+.finder input{width:100%;padding:5px 55px 5px 34px;background:var(--rail)}
+.finder kbd{position:absolute;right:9px;pointer-events:none;font:11px Segoe UI;border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+#matches{position:absolute;top:calc(100% + 5px);left:0;width:max(100%,min(380px,85vw));max-height:50vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 30px #0002;padding:7px}
+#matches button{width:100%;text-align:left;white-space:normal;justify-content:start;background:transparent;border:0}
+#matches button:hover,body nav button:hover{background:var(--hover)}
+html #btnSave{color:var(--ink);background:var(--rail);border-color:var(--line)}
+body main{width:min(100%,828px);padding:26px 32px 48px}
+h1{font-size:20px;margin:0 0 18px;letter-spacing:.02em}
+body section,body #apiPanel{background:var(--surface);border-color:var(--line);box-shadow:none;border-radius:11px;padding:17px 19px;margin:0 0 16px}
+body #apiPanel{padding:9px 16px}
+.api-panel-title,body .field label,body summary,body .p-info,body summary.folder-head{font-size:13px;color:var(--ink)}
+body h2{font-size:14px;margin-bottom:15px;gap:8px}
+body h2>svg{width:17px;height:17px;color:var(--muted)}
+body h2 span,body h2 button{font-size:12px}
+body .grid,body .grid-3{gap:14px}
+body .field :is(input:not([type=checkbox]),textarea,select){padding-block:6px;font-size:13px}
+body .engine.grid :is(select,input){height:36px;line-height:20px}
+body .models .field>svg{bottom:10px}
+body .key-input-wrap button{padding:6px 8px;font-size:12px}
+.api-cfg-row{grid-template-columns:1fr;gap:12px}
+body .switch-row{gap:18px;margin-top:14px;padding-top:14px}
+body aside,body nav{background:var(--rail);border-color:var(--line)}
+body .aside-title{font-size:13px}
+#btnNewFolder span,#btnNewProfile span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+body #btnNewFolder,body #btnNewProfile{color:var(--muted);padding:6px}
+body .profile-item,body summary.folder-head{padding:4px 2px;border-radius:6px}
+body aside .profile-item.active{background:var(--hover)!important;color:var(--ink)}
+body .p-name-sub{font-size:11px}
+@media(min-width:721px){
+ body header{height:46px;gap:6px;padding:0 14px}
+ body .brand{font-size:15px}
+ body .brand span,body .status-pill{font-size:12px}
+ body .brand svg{width:25px;height:25px}
+ body header button[id]{height:30px;font-size:12px;padding:0 9px;background:transparent;border-color:transparent;color:var(--ink);box-shadow:none}
+ body header button[id]:hover{background:var(--hover)}
+ body header #btnStart{background:#4966ec;color:white;padding-inline:13px}
+ body header #btnStop{background:#cd3948;color:white}
+ body header #btnShutdown,body header #themeToggle{width:32px;padding:0}
+ body header #themeToggle svg{width:16px;height:16px}
+ .toolbar .name{max-width:33%}
+}
+@media(min-width:721px){
+ body .app{--panel-size:clamp(190px,var(--profile-width,clamp(208px,18vw,262px)),min(640px,100vw - 640px));grid-template-columns:58px var(--panel-size) minmax(0,1fr)}
+ #profileResize{position:fixed;left:calc(56px + var(--panel-size));top:96px;bottom:0;width:10px;z-index:6;cursor:col-resize;touch-action:none;user-select:none}
+ #profileResize:is(:hover,:active,:focus-visible)::before{content:"";display:block;background:var(--blue);width:3px;height:100%}
+ html:has(#profileResize:active){user-select:none;cursor:col-resize}
+ body aside,body nav{position:sticky;top:96px;height:calc(100dvh - 96px);margin:0;border-right:1px solid var(--line);padding:13px 9px}
+ body nav{flex-direction:column;gap:8px;border-bottom:none;overflow:auto}
+ body nav button{flex-direction:column;width:42px;gap:3px;padding:8px 0;font-size:11px;border:0;border-radius:9px;color:var(--muted);background:transparent}
+ body nav button svg{width:19px;height:19px}
+ body nav button[aria-pressed=true]{background:#4966ec;color:white}
+ body .aside-title{padding:0 4px 10px}
+ body #btnApplyStrata{font-size:12px}
+}
+@media(max-width:960px){
+ body #profilesPanel{position:fixed;z-index:5;display:flex;flex-flow:column nowrap;align-items:stretch;gap:8px;padding:12px;height:auto;box-shadow:0 8px 28px #0003;overscroll-behavior:contain}
+ #profilesPanel .aside-title{padding:0 4px;flex:none}
+ #profilesPanel #profileList{order:0;overflow:auto;padding:0;flex:1 1 auto}
+ #profilesPanel #btnApplyStrata{margin:0;width:100%;flex:none;font-size:13px}
+ #btnApplyStrata:after{content:none}
+ #profilesPanel #btnApplyStrata span{position:static;clip-path:none;width:auto}
+}
+@media(min-width:721px) and (max-width:960px){
+ body .app{--panel-size:clamp(190px,var(--profile-width,310px),min(640px,100vw - 110px));display:grid;grid-template-columns:58px minmax(0,1fr)}
+ body #profilesPanel{inset:96px auto 0 58px;width:var(--panel-size)}
+ body main{padding:20px 18px}
+ body nav button{padding:6px 0}
+}
+@media(max-width:720px){
+ #profileResize{display:none}
+ body .toolbar{position:relative;top:auto;z-index:2;flex-wrap:wrap;height:auto;padding:8px 12px}
+ .toolbar .name{flex:1}
+ .finder{position:relative;order:3;left:auto;transform:none;width:100%}
+ #matches{width:100%}
+ body main{padding:16px 12px}
+ :root{--dock:calc(60px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(var(--dock) + 12px)}
+ body{padding-bottom:var(--dock)}
+ body nav{position:fixed;inset:auto 0 0;z-index:6;margin:0;height:var(--dock);padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid var(--line);grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+ body nav button{height:48px;padding:0;gap:3px;border:0;border-radius:9px;font-size:11px;background:transparent;color:var(--muted)}
+ body nav button svg{width:20px;height:20px}
+ body nav button[aria-pressed=true]{background:#4966ec;color:white}
+ body #profilesPanel{inset:auto 0 var(--dock);max-height:65dvh;border:1px solid var(--line);border-radius:16px 16px 0 0}
+ .toast{bottom:calc(var(--dock) + 10px)}
+ .tel-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .tel-grid .gm-card{padding:10px;overflow-wrap:anywhere}
+ .tel-grid .gm-card .v{font-size:16px}
+ .api-panel-meta{overflow-wrap:anywhere}
+ .switch-row{row-gap:10px}
+ body section,body #apiPanel{padding:12px}
+ body .key-input-wrap{flex-wrap:wrap}
+ body .key-field{flex-basis:100%}
+ h1{margin-bottom:12px;font-size:18px}
+}
+:root[data-theme] body{background:var(--surface)}
+:root[data-theme] header,:root[data-theme] aside{background:var(--rail)}
+:root[data-theme] .api-panel .api-phase:not(.ready,.loading){background:var(--hover);color:var(--muted)}
+:root[data-theme] .field label{color:var(--ink)}
+:root[data-theme] #apiPanel{background:var(--surface)}
+:root[data-theme] .profile-item:hover{background:var(--hover)}
+:root[data-theme] .toolbar #btnSave{color:var(--ink);background:var(--rail);border-color:var(--line)}
+:root[data-theme] .toolbar #btnSave:hover{color:var(--blue)}
+body .engine.grid{align-items:end}
+@media(min-width:721px) and (max-width:850px){.toolbar .name{max-width:30%}}
+#profilesToggle[aria-expanded=true]{background:var(--hover);color:var(--blue)}
+.app:has(#profilesToggle[aria-expanded=false]) #profilesPanel{display:none}
+@media(min-width:721px){
+ body .app:has(#profilesToggle[aria-expanded=false]){grid-template-columns:58px minmax(0,1fr)}
+ body nav{overflow-x:hidden;padding-inline:7px;scrollbar-width:thin}
+}
+.command-preview{margin:0}
+.command-preview summary{width:100%;font-size:14px;font-weight:600}
+#btnCopyCmd{margin:12px 0 8px auto}
+body:has(#terminal:not([hidden])){display:flex;flex-direction:column;height:100dvh}
+body:has(#terminal:not([hidden])) .app{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+main:has(#terminal:not([hidden])){width:100%;height:100%;min-height:0;padding:0}
+main:has(#terminal:not([hidden])) h1{display:none}
+#terminal{height:100%}
+#terminal #logBox{height:100%;max-height:none;border-radius:0;padding:8px 10px;
+ background:#0c0c0c;color:#ccc;color-scheme:dark;scrollbar-width:thin;
+ font:14.667px/1.3 "Cascadia Mono","Cascadia Code",Consolas,monospace;font-variant-ligatures:none}
+@media(max-width:720px){
+ body:has(#terminal:not([hidden])) .app{display:flex;flex-direction:column}
+ main:has(#terminal:not([hidden])){flex:1;height:auto}
+ #terminal #logBox{font-size:12px;padding:8px}
+}
+@media(max-width:720px) and (max-height:500px){
+ :root{--dock:calc(46px + env(safe-area-inset-bottom,0px))}
+ body nav button{height:34px;flex-direction:row;gap:5px}
+ body nav button span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+ body #profilesPanel{max-height:calc(100dvh - var(--dock) - 12px)}
+ body .toolbar{padding-block:4px}
+}
+@media(min-width:721px) and (max-height:485px){
+ body nav{gap:3px;padding-block:5px}
+ body nav button{min-height:36px;padding:0}
+ body nav button span{display:none}
+}
+#connectionDetails>h2,#remoteAccess{border-top:1px solid var(--line);padding-top:12px;margin:12px 0 0}
+#remoteAccess{padding-bottom:5px}
+#remoteAccess h2{margin-bottom:10px}
+.api-panel-title{flex-wrap:wrap;min-width:0}
+.api-panel-meta{overflow-wrap:anywhere}
+#apiExpand{flex:none}
+@media(max-width:720px){.api-panel-title{max-width:calc(100% - 40px)}}
+#remoteAccess .check{justify-content:space-between;margin:0;cursor:pointer}
+#remoteAccess .check input{flex:none}
+#remoteAccess button{padding:5px 9px;font-size:12px;flex:none}
+.remote-urls label{margin:9px 0 0}
+.remote-urls input{flex:1;font:12px Consolas,monospace;padding:7px}
+#lanToggle:checked,#remoteToggle:checked{background:#4966ec}
+</style><!-- Lucide SVGs
+ISC License
 
-</style></head>
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
 <body>
 <header>
- <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M7 13 18 7l11 6-11 6Z" fill="white"/><path d="m8 18 10 5 10-5M8 23l10 5 10-5" stroke="white" stroke-width="2.3"/></svg>Strata配置启动器</div>
+ <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M7 13 18 7l11 6-11 6Z" fill="white"/><path d="m8 18 10 5 10-5M8 23l10 5 10-5" stroke="white" stroke-width="2.3"/></svg>Strata<span>配置启动器</span></div>
  <button id="themeToggle" aria-label="夜晚模式" type="button">
   <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
   <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
  </button>
  <div id="statusPill" class="status-pill"><span class="dot"></span><span id="statusText">正在检查</span></div>
- <button id="btnStartDesktop" type="button" title="启动官方 Strata 桌面版（用于下载模型、管理前端与远程调用）"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>从桌面版启动</button>
- <button id="btnStart" class="primary" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>启动引擎</button>
- <button id="btnStop" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z"/></svg>停止引擎</button>
- <button id="btnShutdown" type="button" title="彻底关闭 Strata配置启动器后台服务"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v9m5.6-4.6a8 8 0 1 1-11.2 0"/></svg>关闭启动器</button>
+ <button id="btnSubstrate" type="button" title="Layer 2 Windows 命名共享内存 RAM 冷权重底座（一键常驻/释放，引擎重启仅约 2 秒）"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12v-2"/><path d="M12 18v-2"/><path d="M16 12v-2"/><path d="M16 18v-2"/><path d="M2 11h1.5"/><path d="M20 18v-2"/><path d="M20.5 11H22"/><path d="M4 18v-2"/><path d="M8 12v-2"/><path d="M8 18v-2"/><rect x="2" y="6" width="20" height="10" rx="2"/></svg><span>RAM · 探测中</span></button>
+ <button id="btnHotReload" type="button" title="Layer 3 热更新 strata-runtime.dll（保留当前显卡内权重与 52K+ SGF 对话状态）"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/></svg><span>热更新</span></button>
+ <button id="btnStartDesktop" type="button" title="启动官方 Strata 桌面版（用于下载模型、管理前端与远程调用）"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></svg><span>桌面版</span></button>
+ <button id="btnStart" class="primary" disabled title="启动引擎"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><span>启动引擎</span></button>
+ <button id="btnStop" disabled title="停止引擎"><svg aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></svg><span>停止引擎</span></button>
+ <button id="btnShutdown" type="button" title="彻底关闭 Strata配置启动器后台服务"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg><span>关闭启动器</span></button>
 </header>
-<div class="app">
- <aside>
-  <button id="profilesToggle" aria-expanded="false" aria-controls="profileList">切换配置 ▾</button>
-  <div class="aside-title">我的配置 <button id="btnNewProfile"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>新建</button></div>
-  <div id="profileList"></div>
-  <button id="btnApplyStrata" title="将当前配置写入 Strata Desktop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 16-4l2 2m0-5v5h-5M21 14a9 9 0 0 1-16 4l-2-2m0 5v-5h5"/></svg>同步到 Strata Desktop</button>
- </aside>
- <main>
   <div class="toolbar">
     <label class="name" title="编辑配置名称"><input id="profileName" aria-label="配置名称" placeholder="输入配置名称"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1Z M14 6l4 4"/></svg></label>
-    <button id="btnSaveAs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h12v12H9Z M5 15H3V3h12v2"/></svg>另存为</button>
-    <button id="btnSave"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h12l5 5v13H3V3Z M8 3v6h8V3M7 21v-8h10v8"/></svg>保存配置</button>
+    <div class="finder">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="findSetting" type="search" autocomplete="off" placeholder="搜索设置或参数" aria-label="搜索设置或参数" aria-controls="matches">
+      <kbd>Ctrl K</kbd>
+      <div id="matches" hidden></div>
+    </div>
+    <button id="btnSaveAs" title="另存为"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>另存为</span></button>
+    <button id="btnSave" title="保存配置"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span>保存配置</span></button>
   </div>
+<div class="app">
   <nav aria-label="配置选项">
-   <button aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg>基础设置</button>
-   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>性能调优</button>
-   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>高级参数</button>
-   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>命令与日志</button>
-   <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>监控与调参</button>
+   <button id="profilesToggle" type="button" aria-expanded="false" aria-controls="profilesPanel" aria-label="我的配置" title="展开或收起我的配置"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></svg><span>配置</span></button>
+   <button aria-pressed="true" title="基础设置" aria-label="基础设置"><svg aria-hidden="true" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>基础</span></button>
+   <button aria-pressed="false" title="性能调优" aria-label="性能调优"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>性能</span></button>
+   <button aria-pressed="false" title="高级参数" aria-label="高级参数"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg><span>高级</span></button>
+   <button aria-pressed="false" title="运行日志" aria-label="运行日志"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg><span>日志</span></button>
+   <button aria-pressed="false" title="监控与调参" aria-label="监控与调参"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg><span>监控</span></button>
   </nav>
+ <aside id="profilesPanel">
+  <div id="profileResize" role="separator" tabindex="0" aria-label="配置栏宽度" aria-orientation="vertical" aria-controls="profilesPanel" title="左右拖动调整宽度，双击恢复默认"></div>
+  <div class="aside-title">
+   <span>我的配置</span>
+   <div class="aside-actions">
+    <button id="btnNewFolder" type="button" title="新建配置文件夹"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>文件夹</span></button>
+    <button id="btnNewProfile" type="button" title="新建配置"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M14 19h6"/><path d="M17 16v6"/></svg><span>新建</span></button>
+   </div>
+  </div>
+  <div id="profileList"></div>
+  <p id="sidebarReorderStatus" role="status" class="visually-hidden"></p>
+  <button id="btnApplyStrata" type="button" title="将当前配置写入 Strata Desktop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>同步到 Strata Desktop</span></button>
+ </aside>
+ <main>
+  <h1 id="pageTitle">基础设置</h1>
+  <div id="apiPanel" class="api-panel" aria-live="polite">
+    <div class="api-panel-head">
+      <div class="api-panel-title">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        API 与远程访问
+        <span id="apiPhaseBadge" class="api-phase">API 未启动</span>
+      </div>
+      <div id="apiPanelMeta" class="api-panel-meta">0.0.0.0 全网监听 · Tailscale / 局域网直连</div>
+      <button type="button" id="apiExpand" aria-controls="connectionDetails" title="展开或收起 API 与远程访问" aria-label="API 与远程访问"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <div id="connectionDetails" hidden>
+      <h2>模型 API</h2>
+      <div id="apiEndpointGrid" class="api-grid"></div>
+   <div id="remoteAccess">
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M12 16v5m-5 0h10M7 11l3-3 3 3 4-4"/></svg>启动器远程访问<button id="remoteRefresh" type="button">刷新状态</button></h2>
+    <label class="check" for="remoteToggle">通过 Tailscale 远程访问启动器<input id="remoteToggle" type="checkbox" disabled aria-describedby="remoteState"></label>
+    <div class="field-hint" id="remoteState" role="status">正在检查 Tailscale…</div>
+    <div class="remote-urls" id="remoteUrls"></div>
+    <label class="check" for="lanToggle" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">局域网访问启动器<input id="lanToggle" type="checkbox" disabled aria-describedby="lanState"></label>
+    <div class="field-hint" id="lanState" role="status">正在检查局域网…</div>
+    <div class="remote-urls" id="lanUrls"></div>
+   </div>
+    </div>
+  </div>
+
   <article>
    <section>
     <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>推理引擎<span id="engineCountHint"></span></h2>
@@ -265,8 +709,23 @@ h2 span{font-size:12px}
               <select id="engineSelect"></select>
             </div>
      <div class="field">
-              <label for="p_port">Desktop 同步端口</label>
-              <input id="p_port" type="number" min="1" max="65535" value="8080" />
+              <label for="p_port">API 服务端口</label>
+              <input id="p_port" type="number" min="1" max="65535" value="47831" />
+            </div>
+    </div>
+    <div class="api-cfg-row">
+     <div class="field">
+              <label for="p_api_key">API 密钥</label>
+              <div class="key-input-wrap">
+                <div class="key-field"><input id="p_api_key" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空为免密 (none)；默认同步桌面版密码" /></div>
+                <button id="btnResetApiKey" type="button" title="恢复桌面版共享密码">同步桌面密码</button>
+                <button id="btnClearApiKey" type="button" title="清空为免密模式 (api_key=none)">免密</button>
+              </div>
+              <div class="field-hint">在另一台电脑的客户端中填入相同的 API 密钥。清空此处的密钥后，所有能连接到该服务的设备都可免密调用。</div>
+            </div>
+     <div class="field compat-switch-box">
+              <label class="check" for="p_compat_share_port"><input id="p_compat_share_port" type="checkbox" checked /> 同时监听桌面版共享端口 47832</label>
+              <div class="field-hint">如果另一台电脑已通过 47832 端口连接 Strata 桌面版，开启后可继续使用原来的地址。</div>
             </div>
     </div>
     <details><summary>引擎路径与 DLL 目录</summary>
@@ -287,16 +746,25 @@ h2 span{font-size:12px}
       <select id="sel_native" data-target="p_native"></select>
     </div>
     <div class="field">
-      <label for="sel_ple_gguf">PLE / Engram GGUF <code>--ple-gguf</code> <button type="button" class="lock-btn" data-lock="ple_gguf" title="锁定后仅显示与主模型匹配的 PLE/Engram；点击解锁可选全部"></button></label>
+      <div class="field-label-row">
+        <label for="sel_ple_gguf">PLE / Engram GGUF <code>--ple-gguf</code></label>
+        <label class="sgf-toggle" title="锁定后仅显示与主模型匹配的 PLE/Engram；关闭后可选全部"><input type="checkbox" class="lock-switch" data-lock="ple_gguf" /> <span class="lock-text">已锁定</span></label>
+      </div>
       <select id="sel_ple_gguf" data-target="p_ple_gguf"></select>
     </div>
     <div class="field">
-      <label for="sel_pack">模型包目录 (Pack) <code>--pack</code> <button type="button" class="lock-btn" data-lock="pack" title="锁定后仅显示与主模型匹配的 Pack；点击解锁可选全部"></button></label>
+      <div class="field-label-row">
+        <label for="sel_pack">模型包目录 (Pack) <code>--pack</code></label>
+        <label class="sgf-toggle" title="锁定后仅显示与主模型匹配的 Pack；关闭后可选全部"><input type="checkbox" class="lock-switch" data-lock="pack" /> <span class="lock-text">已锁定</span></label>
+      </div>
       <select id="sel_pack" data-target="p_pack"></select>
     </div>
     <details><summary>辅助模型与专家分布</summary>
       <div class="field">
-        <label for="sel_native_dense_gguf">Dense GGUF <code>--native-dense-gguf</code> <button type="button" class="lock-btn" data-lock="native_dense_gguf" title="锁定后自动与主模型保持一致；点击解锁可选全部"></button></label>
+        <div class="field-label-row">
+          <label for="sel_native_dense_gguf">Dense GGUF <code>--native-dense-gguf</code></label>
+          <label class="sgf-toggle" title="锁定后自动与主模型保持一致；关闭后可选全部"><input type="checkbox" class="lock-switch" data-lock="native_dense_gguf" /> <span class="lock-text">已锁定</span></label>
+        </div>
         <select id="sel_native_dense_gguf" data-target="p_native_dense_gguf"></select>
       </div>
       <div class="field">
@@ -312,6 +780,22 @@ h2 span{font-size:12px}
       <label class="check"><input id="p_mtp_enabled" type="checkbox" /> MTP 草稿头</label>
       <label class="check"><input id="p_vision" type="checkbox" /> 视觉识别 <code>--vision</code></label>
     </div>
+    <fieldset class="ngram-card">
+      <legend>fastsh + PowerShell 7 跨会话 N-gram 草稿加速</legend>
+      <div class="ngram-switches">
+        <label class="ngram-switch-label" for="p_ngram_enabled"><input id="p_ngram_enabled" name="ngram_enabled" type="checkbox" switch /> 启用跨会话 N-gram (<code>--ngram-mmap</code>)</label>
+        <label class="ngram-switch-label" for="p_ngram_update"><input id="p_ngram_update" name="ngram_update" type="checkbox" switch checked /> 在线强化与拒绝衰减 (<code>--ngram-update</code>)</label>
+      </div>
+      <div class="field">
+        <label for="p_ngram_mmap">STRNGR01 语料映射文件路径</label>
+        <div class="ngram-path-row">
+          <input id="p_ngram_mmap" name="ngram_mmap" type="text" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="ngramStatusBox" placeholder="例如：%LOCALAPPDATA%\Strata\ngram\strngr01.mmap" />
+          <button id="btnDefaultNgramPath" type="button">默认路径</button>
+          <button id="btnRefreshNgram" type="button">立即刷新语料表</button>
+        </div>
+        <div id="ngramStatusBox" class="field-hint" role="status" aria-live="polite">正在读取 STRNGR01 语料表状态…</div>
+      </div>
+    </fieldset>
     <details><summary>管理模型库目录</summary>
       <div class="scan-row" style="margin-top:12px">
         <input id="assetScanDir" type="text" placeholder="添加模型文件夹，如 E:\models" aria-label="添加模型文件夹" />
@@ -331,66 +815,9 @@ h2 span{font-size:12px}
   </article>
   <article hidden>
    <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>上下文与缓存<span>留空使用引擎默认值</span></h2>
-    <div class="grid-3">            <div class="field">
-              <label for="p_prefill">Prefill 批量 <code>--prefill</code></label>
-              <input id="p_prefill" type="text" placeholder="4096 / 8192" />
-            </div>
-            <div class="field">
-              <label for="p_max_context">最大上下文 <code>--max-context</code></label>
-              <input id="p_max_context" type="text" placeholder="1048576" />
-            </div>
-            <div class="field">
-              <label for="p_kv_resident">KV 常驻 <code>--kv-resident</code></label>
-              <input id="p_kv_resident" type="text" placeholder="32768" />
-            </div>
-            <div class="field">
-              <label for="p_kv">KV 量化 <code>--kv</code></label>
-              <input id="p_kv" type="text" placeholder="int8 / q8_0 / fp16" />
-            </div>
-            <div class="field">
-              <label for="p_kv_mode">KV 模式 <code>--kv-mode</code></label>
-              <input id="p_kv_mode" type="text" placeholder="elastic" />
-            </div>
-            <div class="field">
-              <label for="p_expert_cache">专家缓存 <code>--expert-cache</code></label>
-              <input id="p_expert_cache" type="text" placeholder="auto" />
-            </div></div></section>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>推理与显存</h2><div class="grid-3">            <div class="field">
-              <label for="p_spec">投机步数 <code>--spec</code></label>
-              <input id="p_spec" type="text" placeholder="2 / 3" />
-            </div>
-            <div class="field">
-              <label for="p_vram_reserve_mib">显存预留 MiB <code>--vram-reserve-mib</code></label>
-              <input id="p_vram_reserve_mib" type="text" placeholder="512" />
-            </div>
-            <div class="field">
-              <label for="p_ple_io">PLE IO <code>--ple-io</code></label>
-              <input id="p_ple_io" type="text" placeholder="direct" />
-            </div>
-            <div class="field">
-              <label for="p_ple_row_cache">PLE 行缓存 <code>--ple-row-cache</code></label>
-              <input id="p_ple_row_cache" type="text" placeholder="1048576" />
-            </div>
-            <div class="field">
-              <label for="p_rope_scaling">RoPE 缩放 <code>--rope-scaling</code></label>
-              <input id="p_rope_scaling" type="text" placeholder="yarn" />
-            </div>
-            <div class="field">
-              <label for="p_rope_scale">RoPE 倍率 <code>--rope-scale</code></label>
-              <input id="p_rope_scale" type="text" placeholder="4" />
-            </div></div></section>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>专家路由</h2><div class="grid-3">            <div class="field">
-              <label for="p_expert_topk">Top-K <code>--expert-topk</code></label>
-              <input id="p_expert_topk" type="text" placeholder="16" />
-            </div>
-            <div class="field">
-              <label for="p_moe_norm_mode">MoE Norm <code>--moe-norm-mode</code></label>
-              <input id="p_moe_norm_mode" type="text" placeholder="token_alpha" />
-            </div>
-            <div class="field">
-              <label for="p_moe_adaptive_topk">自适应 Top-K <code>--moe-adaptive-topk</code></label>
-              <input id="p_moe_adaptive_topk" type="text" placeholder="0.08" />
-            </div></div></section>
+    <div class="grid-3" id="group-context"></div></section>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>推理与显存</h2><div class="grid-3" id="group-inference"></div></section>
+   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>专家路由</h2><div class="grid-3" id="group-experts"></div></section>
   </article>
   <article hidden>
    <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动参数</h2><div class="field">
@@ -401,12 +828,12 @@ h2 span{font-size:12px}
               <label for="envText">环境变量（每行 KEY=VALUE）</label>
               <textarea id="envText" rows="4" placeholder="例如：&#10;STRATA_MTP_Q4=1&#10;STRATA_MTP_Q4_EXPERTS=q5_0"></textarea>
             </div></section>
+   <section><details class="command-preview"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动命令预览</summary>
+    <button id="btnCopyCmd" title="复制完整命令（含实际 API 密钥）"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h12v12H9Z M5 15H3V3h12v2"/></svg>复制命令</button>
+    <div id="cmdPreview"></div></details></section>
   </article>
-  <article hidden>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动命令预览<button id="btnCopyCmd"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h12v12H9Z M5 15H3V3h12v2"/></svg>复制命令</button></h2>
-    <div id="cmdPreview"></div></section>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>运行日志<span>每 2 秒刷新</span></h2>
-    <div id="logBox"></div></section>
+  <article id="terminal" hidden>
+    <div id="logBox" tabindex="0" role="region" aria-label="运行日志，每 2 秒刷新"></div>
   </article>
   <article hidden>
    <section>
@@ -432,27 +859,66 @@ h2 span{font-size:12px}
     <div class="grid-3">
      <div class="field">
       <label for="gm_vram_reserve_mib">显存预留 MiB <span class="badge badge-hot" title="启用 --vram-elastic 时可通过 POST /v1/vram 热调">热生效*</span></label>
-      <input id="gm_vram_reserve_mib" type="text" placeholder="512" data-sync="p_vram_reserve_mib" />
+      <select id="gm_vram_reserve_mib" data-sync="p_vram_reserve_mib">
+        <option value="">引擎默认</option>
+        <option value="256">256 MiB</option>
+        <option value="512">512 MiB · 4090 推荐</option>
+        <option value="768">768 MiB</option>
+        <option value="1024">1024 MiB · 桌面更稳</option>
+        <option value="2048">2048 MiB</option>
+      </select>
      </div>
      <div class="field">
       <label for="gm_spec">投机步数 <code>--spec</code> <span class="badge badge-reload">需重载</span></label>
-      <input id="gm_spec" type="text" placeholder="2 / 3" data-sync="p_spec" />
+      <select id="gm_spec" data-sync="p_spec">
+        <option value="">引擎默认</option>
+        <option value="0">0 · 关闭投机</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3 · 推荐</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+      </select>
      </div>
      <div class="field">
       <label for="gm_prefill">Prefill 批量 <span class="badge badge-reload">需重载</span></label>
-      <input id="gm_prefill" type="text" placeholder="4096 / 8192" data-sync="p_prefill" />
+      <select id="gm_prefill" data-sync="p_prefill">
+        <option value="">引擎默认</option>
+        <option value="1024">1024</option>
+        <option value="2048">2048</option>
+        <option value="4096">4096 · 4090 稳妥</option>
+        <option value="8192">8192 · 长文本高吞吐</option>
+        <option value="16384">16384</option>
+      </select>
      </div>
      <div class="field">
       <label for="gm_expert_topk">专家 Top-K <span class="badge badge-reload">需重载</span></label>
-      <input id="gm_expert_topk" type="text" placeholder="8 / 16" data-sync="p_expert_topk" />
+      <select id="gm_expert_topk" data-sync="p_expert_topk">
+        <option value="">引擎默认</option>
+        <option value="0">0 · 跟随模型</option>
+        <option value="8">8 · 标准</option>
+        <option value="16">16 · v11 k16 推荐</option>
+      </select>
      </div>
      <div class="field">
       <label for="gm_moe_norm_mode">MoE Norm <span class="badge badge-reload">需重载</span></label>
-      <input id="gm_moe_norm_mode" type="text" placeholder="stock / token_alpha" data-sync="p_moe_norm_mode" />
+      <select id="gm_moe_norm_mode" data-sync="p_moe_norm_mode">
+        <option value="">引擎默认</option>
+        <option value="stock">stock · 官方默认</option>
+        <option value="token_alpha">token_alpha · v11 k16 推荐</option>
+        <option value="global_alpha">global_alpha · 全局缩放</option>
+      </select>
      </div>
      <div class="field">
       <label for="gm_moe_adaptive_topk">自适应 Top-K <span class="badge badge-reload">需重载</span></label>
-      <input id="gm_moe_adaptive_topk" type="text" placeholder="0.08" data-sync="p_moe_adaptive_topk" />
+      <select id="gm_moe_adaptive_topk" data-sync="p_moe_adaptive_topk">
+        <option value="">引擎默认/关闭</option>
+        <option value="0">0 · 关闭</option>
+        <option value="0.05">0.05 · 保守</option>
+        <option value="0.08">0.08 · 均衡推荐</option>
+        <option value="0.10">0.10 · 激进</option>
+        <option value="0.12">0.12 · 更激进</option>
+      </select>
      </div>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-top:10px">* 说明：当前引擎仅在启用 <code>--vram-elastic</code> 时支持运行中热调显存预留；其余参数修改后点击「保存配置」并在桌面版热切（不关闭隧道）或重启引擎生效。</div>
@@ -473,10 +939,33 @@ h2 span{font-size:12px}
   <datalist id="dl_ple"></datalist>
   <datalist id="dl_profiles"></datalist>
   <datalist id="dl_mtp"></datalist>
+  <dialog id="conflictDialog" class="conflict-dialog" aria-labelledby="conflictDialogTitle">
+    <h1 id="conflictDialogTitle">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      <span id="conflictDialogHeadingText">检测到 Strata 桌面版正在运行或端口冲突</span>
+    </h1>
+    <p id="conflictDialogLead" class="conflict-lead">单引擎与 Strata 桌面版共用同一 API 端口，本机与异地客户端无需修改地址。是否先关闭当前运行的 Strata 桌面版并释放端口，再启动单引擎？</p>
+    <ul id="conflictList" class="conflict-list"></ul>
+    <div class="conflict-note">提示：关闭现有 Strata 桌面版或旧引擎不会影响独立的 L2 RAM 冷权重底座（<code>strata-substrate.exe</code>），冷底座将保持常驻。</div>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" autofocus>取消</button>
+      <button id="conflictConfirmBtn" value="force_close" class="btn-danger">关闭桌面版并启动</button>
+    </form>
+  </dialog>
   <div id="toast" class="toast"></div>
 
-  <script>
+  <script type="module">
     const $ = id => document.getElementById(id);
+    const apiExpand = $('apiExpand');
+    function showEndpoints(open) {
+      apiExpand.setAttribute('aria-expanded', String(open));
+      $('connectionDetails').hidden = !open;
+    }
+    
+    showEndpoints(false);
+
+    apiExpand.onclick = () => showEndpoints($('connectionDetails').hidden);
+
     const themeToggle = $('themeToggle');
     function updateThemeButton() {
       const dark = document.documentElement.dataset.theme === 'dark';
@@ -484,7 +973,7 @@ h2 span{font-size:12px}
       themeToggle.title = dark ? '切换到日间模式' : '切换到夜晚模式';
     }
     function persistUiState(patch) {
-      api('/api/ui-state', { method: 'POST', body: JSON.stringify(patch) }).catch(() => {});
+      api('/api/ui-state', { method: 'PATCH', body: JSON.stringify(patch) }).catch(() => {});
     }
     themeToggle.onclick = () => {
       preferredTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -495,14 +984,70 @@ h2 span{font-size:12px}
     };
     systemTheme.addEventListener('change', updateThemeButton);
     updateThemeButton();
-    const PARAM_KEYS = [
-      'pack','native','native_dense_gguf','ple_gguf','ple_io','ple_row_cache',
-      'expert_profile','expert_cache','prefill','kv','max_context','kv_resident',
-      'kv_mode','rope_scaling','rope_scale','expert_topk','moe_norm_mode',
-      'moe_adaptive_topk','vram_reserve_mib','mtp_path','spec'
-    ];
+    const linkKey = new URLSearchParams(location.hash.slice(1)).get('lan');
+    if (linkKey) {
+      history.replaceState(null, '', location.pathname + location.search);
+      sessionStorage.setItem('launcher.lan', linkKey);
+    }
+    const lanKey = linkKey || sessionStorage.getItem('launcher.lan');
+    const fields = await api('/api/parameters').catch(err => {
+      $('pageTitle').textContent = '参数定义加载失败：' + err.message;
+      throw err;
+    });
+    for (const field of fields.filter(f => f.group).sort((a,b) => a.order - b.order)) {
+      const {key, label, options, custom, flag, switch: toggle} = field;
+      const id = 'p_' + key;
+      const wrap = document.createElement('div');
+      wrap.className = 'field';
+      const caption = document.createElement('label');
+      caption.htmlFor = id;
+      const code = document.createElement('code');
+      code.textContent = flag ?? '--' + key.replaceAll('_', '-');
+      caption.append(label + ' ', code);
+      wrap.append(caption);
+      if (key === 'sgf_preset') {
+        const row = document.createElement('div');
+        row.className = 'field-label-row';
+        row.innerHTML = '<label class="sgf-toggle" title="快速开启或关闭 SGF 模式"><input id="p_sgf_enabled" type="checkbox"> 启用</label>';
+        row.prepend(caption);
+        wrap.append(row);
+      }
+      if (options) {
+        const select = document.createElement('select');
+        select.id = custom ? 'sel_' + id : id;
+        if (custom) select.dataset.combo = id;
+        for (const [value, text] of options) select.add(new Option(text, value));
+        wrap.append(select);
+      }
+      if (custom || !options) {
+        const input = document.createElement('input');
+        input.type = toggle ? 'checkbox' : 'text';
+        input.id = id;
+        if (custom) {
+          input.hidden = true;
+          input.className = 'combo-custom';
+          input.placeholder = custom;
+        }
+        wrap.append(input);
+      }
+      if (key === 'sgf_preset') wrap.insertAdjacentHTML('beforeend','<div id="sgfPresetHint" class="field-hint">开启 SGF 后可选择预设</div>');
+      $('group-' + field.group).append(wrap);
+    }
 
-    let state = { engines: [], assets: {}, profiles: [], currentId: null, status: {} };
+    let state = {
+      engines: [],
+      assets: {},
+      profiles: [],
+      profileLayout: { folders: [], root_order: [] },
+      currentId: null,
+      status: {},
+      network: {},
+      defaultApiKey: '',
+      strataDesktopPort: 47831,
+      compatSharePort: 47832,
+      apiKey: '',
+      compatSharePortEnabled: true,
+    };
     let toastTimer = null;
     let logTimer = null;
 
@@ -567,14 +1112,12 @@ h2 span{font-size:12px}
     }
 
     function renderLockButtons() {
-      document.querySelectorAll('.lock-btn[data-lock]').forEach(btn => {
-        const k = btn.dataset.lock;
+      document.querySelectorAll('.lock-switch[data-lock]').forEach(chk => {
+        const k = chk.dataset.lock;
         const locked = !!modelLocks[k];
-        btn.classList.toggle('locked', locked);
-        btn.setAttribute('aria-pressed', String(locked));
-        btn.innerHTML = locked
-          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>已锁定'
-          : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1"/></svg>已解锁';
+        chk.checked = locked;
+        const txt = chk.closest('label')?.querySelector('.lock-text');
+        if (txt) txt.textContent = locked ? '已锁定' : '已解锁';
       });
     }
 
@@ -744,43 +1287,1376 @@ h2 span{font-size:12px}
       $('engineCountHint').textContent = `本机共 ${state.engines.length} 个`;
     }
 
-    function renderProfiles() {
-      const box = $('profileList');
-      box.innerHTML = '';
-      if (!state.profiles.length) {
-        box.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">暂无保存的配置，点击上方「+ 新建配置」创建。</div>';
-        return;
-      }
-      for (const p of state.profiles) {
-        const item = document.createElement('div');
-        item.className = 'profile-item' + (p.id === state.currentId ? ' active' : '');
+    const ICON_GRIP = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>';
+    const ICON_EDIT = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 16.5 3.5l4 4L8 20l-5 1Z M14 6l4 4"/></svg>';
+    const ICON_MOVE = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>';
+    const ICON_DEL = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
+    const ICON_FILE = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Z M14 3v6h5M9 13h6m-6 4h4"/></svg>';
+    const ICON_CHEVRON = '<svg class="f-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+    const ICON_FOLDER = '<svg class="f-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>';
 
-        item.innerHTML = `
-          <button class="p-info"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Z M14 3v6h5M9 13h6m-6 4h4"/></svg><span class="p-name"></span></button>
-          <button class="p-del" title="删除此配置"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>`;
-        const name = item.querySelector('.p-name');
-        const parts = p.name.match(/^(.+?)\s+\(([^()]+)\)$/);
-        name.textContent = parts ? parts[1] : p.name;
-        if (parts) {
-          const version = document.createElement('span');
-          version.textContent = parts[2];
-          name.appendChild(version);
-        }
-        item.querySelector('.p-info').setAttribute('aria-pressed', String(p.id === state.currentId));
-        item.querySelector('.p-del').setAttribute('aria-label', '删除配置 ' + p.name);
+    let announceTimer = null;
+    let activeSidebarMenu = null;
+    let activeDrag = null;
+    let activeKbGrab = null;
+    let suppressFolderToggleSync = false;
 
-        item.addEventListener('click', () => {
-          loadProfile(p);
-          if (p.id) persistUiState({ last_profile_id: p.id });
-          $('profilesToggle').setAttribute('aria-expanded', 'false');
-        });
-        item.querySelector('.p-del').addEventListener('click', ev => {
-          ev.stopPropagation();
-          deleteProfile(p);
-        });
-        box.appendChild(item);
+    function prefersReducedMotion() {
+      return matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function moveNodeBefore(parent, node, refNode) {
+      if (!parent || !node) return;
+      if (refNode === node) return;
+      if (typeof parent.moveBefore === 'function') {
+        parent.moveBefore(node, refNode || null);
+      } else if (refNode && refNode.parentNode === parent) {
+        refNode.before(node);
+      } else {
+        parent.append(node);
       }
     }
+
+    function runWithViewTransition(updateFn) {
+      const list = $('profileList');
+      const count = (state.profiles?.length || 0) + (state.profileLayout?.folders?.length || 0);
+      if (prefersReducedMotion() || count > 150) {
+        updateFn();
+        return;
+      }
+      if (list && typeof list.startViewTransition === 'function') {
+        list.startViewTransition(updateFn);
+      } else if (typeof document.startViewTransition === 'function') {
+        document.startViewTransition(updateFn);
+      } else {
+        updateFn();
+      }
+    }
+
+    function announceReorder(msg) {
+      const el = $('sidebarReorderStatus');
+      if (!el || !msg) return;
+      clearTimeout(announceTimer);
+      el.textContent = '';
+      announceTimer = setTimeout(() => {
+        el.textContent = msg;
+      }, 80);
+    }
+
+    function applyProfileLayoutPayload(res) {
+      if (!res || typeof res !== 'object') return;
+      if (Array.isArray(res.profiles)) state.profiles = res.profiles;
+      if (res.profile_layout && typeof res.profile_layout === 'object') {
+        state.profileLayout = {
+          folders: Array.isArray(res.profile_layout.folders) ? res.profile_layout.folders : [],
+          root_order: Array.isArray(res.profile_layout.root_order) ? res.profile_layout.root_order : [],
+        };
+      }
+    }
+
+    function getStructuredLayout() {
+      const folders = Array.isArray(state.profileLayout?.folders) ? state.profileLayout.folders : [];
+      const folderMap = new Map();
+      for (const f of folders) {
+        if (f && f.id) folderMap.set(f.id, f);
+      }
+      const profileMap = new Map();
+      const folderMembers = {};
+      for (const fid of folderMap.keys()) folderMembers[fid] = [];
+      for (const p of state.profiles || []) {
+        if (!p || !p.id) continue;
+        profileMap.set(p.id, p);
+        const fid = p.folder_id && folderMap.has(p.folder_id) ? p.folder_id : '';
+        if (fid) folderMembers[fid].push(p.id);
+      }
+      const rootOrder = [];
+      const seen = new Set();
+      const rawRoot = Array.isArray(state.profileLayout?.root_order) ? state.profileLayout.root_order : [];
+      for (const tok of rawRoot) {
+        if (typeof tok !== 'string' || seen.has(tok)) continue;
+        if (tok.startsWith('folder:')) {
+          const fid = tok.slice(7);
+          if (folderMap.has(fid)) { rootOrder.push(tok); seen.add(tok); }
+        } else if (tok.startsWith('profile:')) {
+          const pid = tok.slice(8);
+          const p = profileMap.get(pid);
+          if (p && !(p.folder_id && folderMap.has(p.folder_id))) {
+            rootOrder.push(tok);
+            seen.add(tok);
+          }
+        }
+      }
+      for (const f of folders) {
+        const tok = `folder:${f.id}`;
+        if (!seen.has(tok)) { rootOrder.push(tok); seen.add(tok); }
+      }
+      for (const p of state.profiles || []) {
+        const fid = p.folder_id && folderMap.has(p.folder_id) ? p.folder_id : '';
+        if (!fid) {
+          const tok = `profile:${p.id}`;
+          if (!seen.has(tok)) { rootOrder.push(tok); seen.add(tok); }
+        }
+      }
+      return { folders, folderMap, profileMap, rootOrder, folderMembers };
+    }
+
+    function closeSidebarMenu() {
+      if (!activeSidebarMenu) return;
+      const { menuEl, cleanup, returnFocusEl } = activeSidebarMenu;
+      activeSidebarMenu = null;
+      cleanup();
+      menuEl.remove();
+      if (returnFocusEl && returnFocusEl.isConnected) {
+        returnFocusEl.focus({ preventScroll: true });
+      }
+    }
+
+    async function persistProfileLayout(rootOrder, folderMembers, opts = {}) {
+      const { announcement = '', focusSelector = '', useViewTransition = false } = opts;
+      try {
+        const res = await api('/api/profiles/layout', {
+          method: 'PUT',
+          body: JSON.stringify({ root_order: rootOrder, folder_members: folderMembers }),
+        });
+        applyProfileLayoutPayload(res);
+        const doRender = () => renderProfiles();
+        if (useViewTransition) runWithViewTransition(doRender);
+        else doRender();
+        if (focusSelector) {
+          const target = $('profileList')?.querySelector(focusSelector);
+          if (target) {
+            const containerItem = target.closest('.profile-item, .profile-folder');
+            containerItem?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            target.focus({ preventScroll: true });
+          }
+        }
+        if (announcement) announceReorder(announcement);
+        return res;
+      } catch (e) {
+        toast('保存排序失败：' + e.message, 'err');
+        renderProfiles();
+        return null;
+      }
+    }
+
+    async function toggleFolderOpen(fid, isOpen) {
+      const f = (state.profileLayout?.folders || []).find(x => x.id === fid);
+      if (f) f.open = !!isOpen;
+      try {
+        const res = await api('/api/profile-folders/' + encodeURIComponent(fid), { method: 'PATCH', body: JSON.stringify({ open: !!isOpen }) });
+        applyProfileLayoutPayload(res);
+      } catch (e) {
+        toast('保存文件夹折叠状态失败：' + e.message, 'err');
+      }
+    }
+
+    async function createFolder(name = '新建文件夹', { startRename = true } = {}) {
+      try {
+        const res = await api('/api/profile-folders', {
+          method: 'POST',
+          body: JSON.stringify({ name }),
+        });
+        applyProfileLayoutPayload(res);
+        renderProfiles();
+        toast(`已创建文件夹：${res.folder.name}`, 'ok');
+        if (startRename && res.folder?.id) {
+          const folderEl = $('profileList')?.querySelector(`details.profile-folder[data-folder-id="${CSS.escape(res.folder.id)}"]`);
+          const headEl = folderEl?.querySelector('summary.folder-head');
+          const nameEl = headEl?.querySelector('.f-name');
+          if (headEl && nameEl) {
+            startInlineRename({
+              kind: 'folder',
+              id: res.folder.id,
+              currentName: res.folder.name,
+              hostEl: headEl,
+              labelEl: nameEl,
+            });
+          }
+        }
+        return res.folder;
+      } catch (e) {
+        toast('新建文件夹失败：' + e.message, 'err');
+        return null;
+      }
+    }
+
+    async function deleteFolder(folder) {
+      if (!confirm(`确定删除文件夹「${folder.name}」吗？\n内部配置不会删除，将移回主列表。`)) return;
+      try {
+        const res = await api('/api/profile-folders/' + encodeURIComponent(folder.id), { method: 'DELETE' });
+        applyProfileLayoutPayload(res);
+        renderProfiles();
+        toast(`已删除文件夹：${folder.name}（内部配置已移回主列表）`, 'ok');
+      } catch (e) {
+        toast('删除文件夹失败：' + e.message, 'err');
+      }
+    }
+
+    function startInlineRename({ kind, id, currentName, hostEl, labelEl }) {
+      if (!hostEl || !labelEl || hostEl.dataset.renaming === 'true') return;
+      closeSidebarMenu();
+      hostEl.dataset.renaming = 'true';
+      const origDisplay = labelEl.style.display;
+      labelEl.style.display = 'none';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'inline-rename-input';
+      input.value = currentName || '';
+      input.setAttribute('aria-label', kind === 'folder' ? '重命名文件夹' : '重命名配置');
+      labelEl.after(input);
+      input.focus();
+      input.select();
+
+      let settled = false;
+      const cleanup = () => {
+        input.remove();
+        labelEl.style.display = origDisplay;
+        delete hostEl.dataset.renaming;
+      };
+      const cancel = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+      };
+      const commit = async () => {
+        if (settled) return;
+        settled = true;
+        const nextName = input.value.trim();
+        cleanup();
+        if (!nextName || nextName === (currentName || '').trim()) return;
+        try {
+          if (kind === 'profile') {
+            const res = await api('/api/profiles/' + encodeURIComponent(id), {
+              method: 'PATCH',
+              body: JSON.stringify({ id, name: nextName }),
+            });
+            applyProfileLayoutPayload(res);
+            if (id === state.currentId && $('profileName')) {
+              $('profileName').value = res.profile.name;
+            }
+            renderProfiles();
+            toast(`已重命名配置：${res.profile.name}`, 'ok');
+          } else {
+            const res = await api('/api/profile-folders/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ name: nextName }) });
+            applyProfileLayoutPayload(res);
+            renderProfiles();
+            toast(`已重命名文件夹：${res.folder.name}`, 'ok');
+          }
+        } catch (e) {
+          toast('重命名失败：' + e.message, 'err');
+          renderProfiles();
+        }
+      };
+
+      const stop = ev => ev.stopPropagation();
+      input.addEventListener('click', stop);
+      input.addEventListener('mousedown', stop);
+      input.addEventListener('pointerdown', stop);
+      input.addEventListener('keydown', ev => {
+        if (ev.key === ' ') ev.stopPropagation();
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (ev.isComposing || ev.keyCode === 229) return;
+          commit();
+        } else if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          cancel();
+        }
+      });
+      input.addEventListener('blur', () => { commit(); });
+    }
+
+    function moveItemInLayout(kind, id, mode) {
+      const { rootOrder, folderMembers, profileMap, folderMap } = getStructuredLayout();
+      if (kind === 'folder') {
+        const tok = `folder:${id}`;
+        const idx = rootOrder.indexOf(tok);
+        if (idx < 0) return null;
+        let nextIdx = idx;
+        if (mode === 'up') nextIdx = Math.max(0, idx - 1);
+        else if (mode === 'down') nextIdx = Math.min(folderMap.size - 1, idx + 1);
+        else if (mode === 'top') nextIdx = 0;
+        else if (mode === 'bottom') nextIdx = folderMap.size - 1;
+        if (nextIdx === idx) return null;
+        rootOrder.splice(idx, 1);
+        rootOrder.splice(nextIdx, 0, tok);
+        const fname = folderMap.get(id)?.name || id;
+        return {
+          rootOrder,
+          folderMembers,
+          announcement: `文件夹 ${fname} 已移动到主列表第 ${nextIdx + 1} 项`,
+        };
+      }
+      const p = profileMap.get(id);
+      if (!p) return null;
+      const fid = p.folder_id && folderMap.has(p.folder_id) ? p.folder_id : '';
+      if (fid) {
+        const list = folderMembers[fid] || [];
+        const idx = list.indexOf(id);
+        if (idx < 0) return null;
+        let nextIdx = idx;
+        if (mode === 'up') nextIdx = Math.max(0, idx - 1);
+        else if (mode === 'down') nextIdx = Math.min(list.length - 1, idx + 1);
+        else if (mode === 'top') nextIdx = 0;
+        else if (mode === 'bottom') nextIdx = list.length - 1;
+        if (nextIdx === idx) return null;
+        list.splice(idx, 1);
+        list.splice(nextIdx, 0, id);
+        folderMembers[fid] = list;
+        const fname = folderMap.get(fid)?.name || fid;
+        return {
+          rootOrder,
+          folderMembers,
+          announcement: `配置 ${p.name} 已移动到文件夹 ${fname} 第 ${nextIdx + 1} 项`,
+        };
+      }
+      const tok = `profile:${id}`;
+      const idx = rootOrder.indexOf(tok);
+      if (idx < 0) return null;
+      let nextIdx = idx;
+      if (mode === 'up') nextIdx = Math.max(folderMap.size, idx - 1);
+      else if (mode === 'down') nextIdx = Math.min(rootOrder.length - 1, idx + 1);
+      else if (mode === 'top') nextIdx = folderMap.size;
+      else if (mode === 'bottom') nextIdx = rootOrder.length - 1;
+      if (nextIdx === idx) return null;
+      rootOrder.splice(idx, 1);
+      rootOrder.splice(nextIdx, 0, tok);
+      return {
+        rootOrder,
+        folderMembers,
+        announcement: `配置 ${p.name} 已移动到主列表第 ${nextIdx + 1} 项`,
+      };
+    }
+
+    async function moveProfileToFolder(pid, targetFolderId) {
+      const { rootOrder, folderMembers, profileMap, folderMap } = getStructuredLayout();
+      const p = profileMap.get(pid);
+      if (!p) return;
+      const curFid = p.folder_id && folderMap.has(p.folder_id) ? p.folder_id : '';
+      const nextFid = targetFolderId && folderMap.has(targetFolderId) ? targetFolderId : '';
+      if (curFid === nextFid) return;
+
+      if (curFid) {
+        folderMembers[curFid] = (folderMembers[curFid] || []).filter(x => x !== pid);
+      } else {
+        const idx = rootOrder.indexOf(`profile:${pid}`);
+        if (idx >= 0) rootOrder.splice(idx, 1);
+      }
+
+      if (nextFid) {
+        folderMembers[nextFid] = [...(folderMembers[nextFid] || []).filter(x => x !== pid), pid];
+        const folder = folderMap.get(nextFid);
+        if (folder && folder.open === false) {
+          await toggleFolderOpen(nextFid, true);
+        }
+        const fname = folder?.name || nextFid;
+        await persistProfileLayout(rootOrder, folderMembers, {
+          announcement: `配置 ${p.name} 已移入文件夹 ${fname}`,
+          useViewTransition: true,
+        });
+        toast(`已移入文件夹：${fname}`, 'ok');
+      } else {
+        const fIdx = curFid ? rootOrder.indexOf(`folder:${curFid}`) : -1;
+        if (fIdx >= 0) rootOrder.splice(fIdx + 1, 0, `profile:${pid}`);
+        else rootOrder.push(`profile:${pid}`);
+        await persistProfileLayout(rootOrder, folderMembers, {
+          announcement: `配置 ${p.name} 已移回根目录`,
+          useViewTransition: true,
+        });
+        toast(`已移回根目录：${p.name}`, 'ok');
+      }
+    }
+
+    function openSidebarActionMenu({ kind, id, anchorBtn }) {
+      const wasSame = activeSidebarMenu && activeSidebarMenu.anchorBtn === anchorBtn;
+      closeSidebarMenu();
+      if (wasSame) return;
+
+      const { folders, rootOrder, folderMembers, profileMap, folderMap } = getStructuredLayout();
+      let idx = -1;
+      let total = 0;
+      let curFid = '';
+      if (kind === 'folder') {
+        idx = rootOrder.indexOf(`folder:${id}`);
+        total = rootOrder.length;
+      } else {
+        const p = profileMap.get(id);
+        curFid = p?.folder_id && folderMap.has(p.folder_id) ? p.folder_id : '';
+        if (curFid) {
+          const list = folderMembers[curFid] || [];
+          idx = list.indexOf(id);
+          total = list.length;
+        } else {
+          idx = rootOrder.indexOf(`profile:${id}`);
+          total = rootOrder.length;
+        }
+      }
+
+      const menuEl = document.createElement('div');
+      menuEl.className = 'sidebar-menu';
+      menuEl.setAttribute('role', 'menu');
+
+      const addBtn = (label, { disabled = false, checked = false, onClick } = {}) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'menuitem');
+        btn.disabled = disabled;
+        if (checked !== null) {
+          const chk = document.createElement('span');
+          chk.className = 'menu-check';
+          chk.setAttribute('aria-hidden', 'true');
+          chk.textContent = checked ? '✓' : '';
+          btn.appendChild(chk);
+        }
+        const txt = document.createElement('span');
+        txt.className = 'menu-text';
+        txt.textContent = label;
+        btn.appendChild(txt);
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          closeSidebarMenu();
+          onClick();
+        });
+        menuEl.appendChild(btn);
+      };
+
+      const runMove = async mode => {
+        const plan = moveItemInLayout(kind, id, mode);
+        if (!plan) return;
+        await persistProfileLayout(plan.rootOrder, plan.folderMembers, {
+          announcement: plan.announcement,
+          focusSelector: kind === 'folder'
+            ? `details.profile-folder[data-folder-id="${CSS.escape(id)}"] > summary .p-move`
+            : `.profile-item[data-profile-id="${CSS.escape(id)}"] .p-move`,
+          useViewTransition: true,
+        });
+      };
+
+      const lblOrder = document.createElement('div');
+      lblOrder.className = 'menu-label';
+      lblOrder.textContent = '调整位置';
+      menuEl.appendChild(lblOrder);
+
+      addBtn('上移一位', { disabled: idx <= 0, checked: null, onClick: () => runMove('up') });
+      addBtn('下移一位', { disabled: idx < 0 || idx >= total - 1, checked: null, onClick: () => runMove('down') });
+      addBtn('移到顶部', { disabled: idx <= 0, checked: null, onClick: () => runMove('top') });
+      addBtn('移到底部', { disabled: idx < 0 || idx >= total - 1, checked: null, onClick: () => runMove('bottom') });
+
+      if (kind === 'profile') {
+        const sep = document.createElement('div');
+        sep.className = 'menu-sep';
+        menuEl.appendChild(sep);
+
+        const lblFolder = document.createElement('div');
+        lblFolder.className = 'menu-label';
+        lblFolder.textContent = '归属文件夹';
+        menuEl.appendChild(lblFolder);
+
+        addBtn('根目录（不放入文件夹）', {
+          checked: !curFid,
+          onClick: () => moveProfileToFolder(id, ''),
+        });
+        for (const f of folders) {
+          addBtn(f.name, {
+            checked: curFid === f.id,
+            onClick: () => moveProfileToFolder(id, f.id),
+          });
+        }
+        const sep2 = document.createElement('div');
+        sep2.className = 'menu-sep';
+        menuEl.appendChild(sep2);
+
+        addBtn('+ 新建文件夹并移入…', {
+          checked: null,
+          onClick: async () => {
+            const asked = prompt('新建文件夹名称：', '新建文件夹');
+            if (!asked || !asked.trim()) return;
+            const created = await createFolder(asked.trim(), { startRename: false });
+            if (created?.id) {
+              await moveProfileToFolder(id, created.id);
+            }
+          },
+        });
+      }
+
+      document.body.appendChild(menuEl);
+      const rect = anchorBtn.getBoundingClientRect();
+      const mw = menuEl.offsetWidth || 210;
+      const mh = menuEl.offsetHeight || 220;
+      const left = Math.max(8, Math.min(rect.right - mw, innerWidth - mw - 8));
+      const top = (rect.bottom + mh + 10 < innerHeight)
+        ? rect.bottom + 4
+        : Math.max(8, rect.top - mh - 4);
+      menuEl.style.left = left + 'px';
+      menuEl.style.top = top + 'px';
+
+      const onOutside = ev => {
+        if (!menuEl.contains(ev.target) && ev.target !== anchorBtn) closeSidebarMenu();
+      };
+      const onKey = ev => {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          closeSidebarMenu();
+        }
+      };
+      const onScrollOrResize = () => closeSidebarMenu();
+      document.addEventListener('pointerdown', onOutside, true);
+      document.addEventListener('keydown', onKey, true);
+      window.addEventListener('resize', onScrollOrResize);
+      const aside = document.querySelector('aside');
+      aside?.addEventListener('scroll', onScrollOrResize);
+
+      activeSidebarMenu = {
+        menuEl,
+        anchorBtn,
+        returnFocusEl: anchorBtn,
+        cleanup: () => {
+          document.removeEventListener('pointerdown', onOutside, true);
+          document.removeEventListener('keydown', onKey, true);
+          window.removeEventListener('resize', onScrollOrResize);
+          aside?.removeEventListener('scroll', onScrollOrResize);
+        },
+      };
+      menuEl.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+    }
+
+    function readDomLayoutState() {
+      const list = $('profileList');
+      const rootOrder = [];
+      const folderMembers = {};
+      for (const f of state.profileLayout?.folders || []) {
+        folderMembers[f.id] = [];
+      }
+      if (!list) return { rootOrder, folderMembers };
+      for (const child of list.children) {
+        if (child.matches('details.profile-folder')) {
+          const fid = child.dataset.folderId;
+          if (!fid) continue;
+          rootOrder.push(`folder:${fid}`);
+          const body = child.querySelector('.folder-body');
+          const members = [];
+          if (body) {
+            for (const item of body.children) {
+              if (item.matches('.profile-item') && item.dataset.profileId) {
+                members.push(item.dataset.profileId);
+              }
+            }
+          }
+          folderMembers[fid] = members;
+        } else if (child.matches('.profile-item') && child.dataset.profileId) {
+          rootOrder.push(`profile:${child.dataset.profileId}`);
+        }
+      }
+      return { rootOrder, folderMembers };
+    }
+
+    function clearDropIndicators() {
+      const list = $('profileList');
+      if (list) {
+        delete list.dataset.drop;
+        list.style.removeProperty('--drop-x');
+        list.style.removeProperty('--drop-y');
+        list.style.removeProperty('--drop-w');
+        list.querySelectorAll('[data-drop-into="true"]').forEach(el => {
+          delete el.dataset.dropInto;
+        });
+      }
+    }
+
+    function setDropLine(x, y, w) {
+      const list = $('profileList');
+      if (!list) return;
+      list.dataset.drop = 'line';
+      list.style.setProperty('--drop-x', `${Math.round(x)}px`);
+      list.style.setProperty('--drop-y', `${Math.round(y)}px`);
+      list.style.setProperty('--drop-w', `${Math.max(40, Math.round(w))}px`);
+    }
+
+    function computePointerDropTarget(drag, clientX, clientY) {
+      const list = $('profileList');
+      if (!list) return null;
+      const listRect = list.getBoundingClientRect();
+      const clampedY = Math.max(listRect.top, Math.min(listRect.bottom, clientY));
+
+      if (drag.kind === 'folder') {
+        const siblings = [...list.children].filter(el => el !== drag.itemEl && (el.matches('.profile-folder') || el.matches('.profile-item')));
+        let refNode = null;
+        let lineY = listRect.top + 2;
+        for (const sib of siblings) {
+          const r = sib.getBoundingClientRect();
+          const mid = r.top + r.height / 2;
+          if (clampedY < mid) {
+            refNode = sib;
+            break;
+          }
+        }
+        const curNext = drag.itemEl.nextElementSibling;
+        const isNoop = (refNode === curNext) || (!refNode && !curNext);
+        if (isNoop) return { noop: true };
+        if (refNode) {
+          const prev = refNode.previousElementSibling === drag.itemEl ? drag.itemEl.previousElementSibling : refNode.previousElementSibling;
+          const rNext = refNode.getBoundingClientRect();
+          lineY = prev ? (prev.getBoundingClientRect().bottom + rNext.top) / 2 : rNext.top - 2;
+        } else if (siblings.length) {
+          lineY = siblings[siblings.length - 1].getBoundingClientRect().bottom + 3;
+        }
+        return {
+          noop: false,
+          type: 'root',
+          container: list,
+          refNode,
+          line: { x: listRect.left + 4, y: lineY, w: listRect.width - 8 },
+        };
+      }
+
+      // Profile drag: check empty folder hints first
+      for (const emptyEl of list.querySelectorAll('.folder-empty')) {
+        const r = emptyEl.getBoundingClientRect();
+        if (clientY >= r.top - 4 && clientY <= r.bottom + 4 && clientX >= r.left - 24 && clientX <= r.right + 24) {
+          const folderEl = emptyEl.closest('details.profile-folder');
+          const fid = folderEl?.dataset.folderId;
+          if (fid) {
+            return {
+              noop: drag.itemEl.parentElement === folderEl.querySelector('.folder-body'),
+              type: 'into-folder',
+              folderId: fid,
+              folderEl,
+              highlightEl: emptyEl,
+            };
+          }
+        }
+      }
+
+      // Check folder headers (middle 25%..75% band drops into folder)
+      for (const headEl of list.querySelectorAll('summary.folder-head')) {
+        const r = headEl.getBoundingClientRect();
+        if (clientY >= r.top && clientY <= r.bottom) {
+          const ratio = (clientY - r.top) / Math.max(1, r.height);
+          const folderEl = headEl.closest('details.profile-folder');
+          const fid = folderEl?.dataset.folderId;
+          if (fid && ratio >= 0.25 && ratio <= 0.75) {
+            const alreadyInFolder = drag.itemEl.parentElement === folderEl.querySelector('.folder-body');
+            return {
+              noop: alreadyInFolder,
+              type: 'into-folder',
+              folderId: fid,
+              folderEl,
+              highlightEl: headEl,
+            };
+          }
+          if (fid && ratio < 0.25) {
+            const isNoop = drag.itemEl.parentElement === list && drag.itemEl.nextElementSibling === folderEl;
+            if (isNoop) return { noop: true };
+            return {
+              noop: false,
+              type: 'root',
+              container: list,
+              refNode: folderEl,
+              line: { x: listRect.left + 4, y: r.top - 2, w: listRect.width - 8 },
+            };
+          }
+          if (fid && ratio > 0.75 && folderEl.open) {
+            const body = folderEl.querySelector('.folder-body');
+            const firstItem = body?.querySelector('.profile-item');
+            if (body) {
+              const isNoop = drag.itemEl.parentElement === body && (!firstItem || firstItem === drag.itemEl);
+              if (isNoop) return { noop: true };
+              const br = body.getBoundingClientRect();
+              return {
+                noop: false,
+                type: 'in-folder',
+                folderId: fid,
+                container: body,
+                refNode: firstItem || null,
+                line: { x: br.left + 6, y: br.top + 2, w: br.width - 8 },
+              };
+            }
+          }
+        }
+      }
+
+      // Check open folder bodies
+      for (const folderEl of list.querySelectorAll('details.profile-folder[open]')) {
+        const body = folderEl.querySelector('.folder-body');
+        if (!body) continue;
+        const br = body.getBoundingClientRect();
+        if (clientY >= br.top && clientY <= br.bottom) {
+          const fid = folderEl.dataset.folderId;
+          const items = [...body.children].filter(el => el !== drag.itemEl && el.matches('.profile-item'));
+          let refNode = null;
+          for (const item of items) {
+            const r = item.getBoundingClientRect();
+            if (clientY < r.top + r.height / 2) {
+              refNode = item;
+              break;
+            }
+          }
+          const isNoop = drag.itemEl.parentElement === body && (
+            (refNode && drag.itemEl.nextElementSibling === refNode) ||
+            (!refNode && (!drag.itemEl.nextElementSibling || !drag.itemEl.nextElementSibling.matches('.profile-item')))
+          );
+          if (isNoop) return { noop: true };
+          let lineY = br.top + 4;
+          if (refNode) {
+            const rNext = refNode.getBoundingClientRect();
+            const prev = refNode.previousElementSibling === drag.itemEl ? drag.itemEl.previousElementSibling : refNode.previousElementSibling;
+            lineY = (prev && prev.matches('.profile-item')) ? (prev.getBoundingClientRect().bottom + rNext.top) / 2 : rNext.top - 2;
+          } else if (items.length) {
+            lineY = items[items.length - 1].getBoundingClientRect().bottom + 3;
+          }
+          return {
+            noop: false,
+            type: 'in-folder',
+            folderId: fid,
+            container: body,
+            refNode,
+            line: { x: br.left + 6, y: lineY, w: br.width - 8 },
+          };
+        }
+      }
+
+      // Root level insertion
+      const rootSiblings = [...list.children].filter(el => el !== drag.itemEl && (el.matches('.profile-folder') || el.matches('.profile-item')));
+      let refNode = null;
+      for (const sib of rootSiblings) {
+        const r = sib.getBoundingClientRect();
+        if (clampedY < r.top + r.height / 2) {
+          refNode = sib;
+          break;
+        }
+      }
+      const isNoop = drag.itemEl.parentElement === list && (
+        (refNode && drag.itemEl.nextElementSibling === refNode) ||
+        (!refNode && !drag.itemEl.nextElementSibling)
+      );
+      if (isNoop) return { noop: true };
+      let lineY = listRect.top + 2;
+      if (refNode) {
+        const rNext = refNode.getBoundingClientRect();
+        const prev = refNode.previousElementSibling === drag.itemEl ? drag.itemEl.previousElementSibling : refNode.previousElementSibling;
+        lineY = prev ? (prev.getBoundingClientRect().bottom + rNext.top) / 2 : rNext.top - 2;
+      } else if (rootSiblings.length) {
+        lineY = rootSiblings[rootSiblings.length - 1].getBoundingClientRect().bottom + 3;
+      }
+      return {
+        noop: false,
+        type: 'root',
+        container: list,
+        refNode,
+        line: { x: listRect.left + 4, y: lineY, w: listRect.width - 8 },
+      };
+    }
+
+    function applyDropVisual(target) {
+      clearDropIndicators();
+      if (!target || target.noop) return;
+      if (target.type === 'into-folder' && target.highlightEl) {
+        target.highlightEl.dataset.dropInto = 'true';
+      } else if (target.line) {
+        setDropLine(target.line.x, target.line.y, target.line.w);
+      }
+    }
+
+    function startPointerDrag(ev, { kind, id, itemEl, handleEl }) {
+      if (ev.button !== 0 || activeDrag) return;
+      closeSidebarMenu();
+      if (activeKbGrab) endKbGrab(true);
+
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      const aside = document.querySelector('aside');
+      const itemRect = itemEl.getBoundingClientRect();
+      const drag = {
+        kind,
+        id,
+        itemEl,
+        handleEl,
+        aside,
+        pointerId: ev.pointerId,
+        startX: ev.clientX,
+        startY: ev.clientY,
+        lastX: ev.clientX,
+        lastY: ev.clientY,
+        startScrollTop: aside ? aside.scrollTop : 0,
+        itemHeight: itemRect.height || 42,
+        target: null,
+        rafId: 0,
+        lastTs: 0,
+        ended: false,
+      };
+      activeDrag = drag;
+
+      try { handleEl.setPointerCapture(ev.pointerId); } catch {}
+      document.documentElement.classList.add('is-reordering');
+      itemEl.classList.add('is-dragging');
+      itemEl.style.transform = 'scale(1.01)';
+
+      const updateDragVisual = () => {
+        if (drag.ended) return;
+        const scrollDelta = drag.aside ? (drag.aside.scrollTop - drag.startScrollTop) : 0;
+        const dy = (drag.lastY - drag.startY) + scrollDelta;
+        drag.itemEl.style.translate = `0px ${Math.round(dy)}px`;
+        drag.target = computePointerDropTarget(drag, drag.lastX, drag.lastY);
+        applyDropVisual(drag.target);
+      };
+
+      const stepAutoScroll = ts => {
+        if (drag.ended) return;
+        const dt = drag.lastTs ? Math.min(48, ts - drag.lastTs) : 16;
+        drag.lastTs = ts;
+        if (drag.aside && drag.aside.scrollHeight > drag.aside.clientHeight) {
+          const ar = drag.aside.getBoundingClientRect();
+          const zone = Math.min(Math.max(drag.itemHeight, 36), ar.height / 3);
+          let vel = 0;
+          if (drag.lastY < ar.top + zone) {
+            const depth = Math.min(1.8, (ar.top + zone - drag.lastY) / Math.max(1, zone));
+            vel = -depth * 0.55;
+          } else if (drag.lastY > ar.bottom - zone) {
+            const depth = Math.min(1.8, (drag.lastY - (ar.bottom - zone)) / Math.max(1, zone));
+            vel = depth * 0.55;
+          }
+          if (vel !== 0) {
+            const prev = drag.aside.scrollTop;
+            drag.aside.scrollTop = prev + vel * dt;
+            if (drag.aside.scrollTop !== prev) {
+              updateDragVisual();
+            }
+          }
+        }
+        drag.rafId = requestAnimationFrame(stepAutoScroll);
+      };
+      drag.rafId = requestAnimationFrame(stepAutoScroll);
+
+      const finish = async (commitDrop, cancelled = false) => {
+        if (drag.ended) return;
+        drag.ended = true;
+        cancelAnimationFrame(drag.rafId);
+        document.removeEventListener('pointermove', onMove, true);
+        document.removeEventListener('pointerup', onUp, true);
+        document.removeEventListener('pointercancel', onCancel, true);
+        document.removeEventListener('keydown', onKeyDown, true);
+        handleEl.removeEventListener('lostpointercapture', onLostCapture);
+        try {
+          if (handleEl.hasPointerCapture(drag.pointerId)) {
+            handleEl.releasePointerCapture(drag.pointerId);
+          }
+        } catch {}
+
+        const releasedRect = drag.itemEl.getBoundingClientRect();
+        document.documentElement.classList.remove('is-reordering');
+        drag.itemEl.classList.remove('is-dragging');
+        drag.itemEl.style.translate = '';
+        drag.itemEl.style.transform = '';
+        clearDropIndicators();
+        activeDrag = null;
+
+        if (cancelled) {
+          drag.itemEl.getAnimations?.().forEach(a => a.finish());
+          drag.itemEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          if (!prefersReducedMotion()) {
+            const backRect = drag.itemEl.getBoundingClientRect();
+            const dx = releasedRect.left - backRect.left;
+            const dy = releasedRect.top - backRect.top;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              drag.itemEl.animate(
+                [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+                { duration: 160, easing: 'ease-out' }
+              );
+            }
+          }
+          announceReorder('已取消拖动排序');
+          return;
+        }
+
+        const t = drag.target;
+        if (!commitDrop || !t || t.noop) return;
+
+        let autoOpenFolderId = '';
+        if (t.type === 'into-folder' && t.folderEl) {
+          const body = t.folderEl.querySelector('.folder-body');
+          if (body) {
+            body.querySelector('.folder-empty')?.remove();
+            moveNodeBefore(body, drag.itemEl, null);
+          }
+          if (!t.folderEl.open) {
+            suppressFolderToggleSync = true;
+            t.folderEl.open = true;
+            suppressFolderToggleSync = false;
+            autoOpenFolderId = t.folderId;
+          }
+        } else if (t.container) {
+          if (t.type === 'in-folder') {
+            t.container.querySelector('.folder-empty')?.remove();
+          }
+          moveNodeBefore(t.container, drag.itemEl, t.refNode || null);
+        }
+
+        drag.itemEl.getAnimations?.().forEach(a => a.finish());
+        drag.itemEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (!prefersReducedMotion()) {
+          const finalRect = drag.itemEl.getBoundingClientRect();
+          const dx = releasedRect.left - finalRect.left;
+          const dy = releasedRect.top - finalRect.top;
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+            drag.itemEl.animate(
+              [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+              { duration: 170, easing: 'ease-out' }
+            );
+          }
+        }
+
+        const { rootOrder, folderMembers } = readDomLayoutState();
+        if (autoOpenFolderId) {
+          await toggleFolderOpen(autoOpenFolderId, true);
+        }
+        const label = drag.kind === 'folder'
+          ? (state.profileLayout?.folders?.find(f => f.id === drag.id)?.name || drag.id)
+          : (state.profiles?.find(p => p.id === drag.id)?.name || drag.id);
+        const targetDesc = t.type === 'into-folder'
+          ? `已移入文件夹 ${state.profileLayout?.folders?.find(f => f.id === t.folderId)?.name || ''}`
+          : '位置已更新';
+        await persistProfileLayout(rootOrder, folderMembers, {
+          announcement: `${drag.kind === 'folder' ? '文件夹' : '配置'} ${label} ${targetDesc}`,
+        });
+      };
+
+      const onMove = mv => {
+        if (mv.pointerId !== drag.pointerId) return;
+        drag.lastX = mv.clientX;
+        drag.lastY = mv.clientY;
+        updateDragVisual();
+      };
+      const onUp = up => {
+        if (up.pointerId !== drag.pointerId) return;
+        finish(true, false);
+      };
+      const onCancel = cc => {
+        if (cc.pointerId !== drag.pointerId) return;
+        finish(false, true);
+      };
+      const onLostCapture = () => {
+        if (!drag.ended) finish(false, true);
+      };
+      const onKeyDown = kd => {
+        if (kd.key === 'Escape') {
+          kd.preventDefault();
+          finish(false, true);
+        }
+      };
+
+      document.addEventListener('pointermove', onMove, true);
+      document.addEventListener('pointerup', onUp, true);
+      document.addEventListener('pointercancel', onCancel, true);
+      document.addEventListener('keydown', onKeyDown, true);
+      handleEl.addEventListener('lostpointercapture', onLostCapture);
+    }
+
+    function endKbGrab(commitChanges) {
+      if (!activeKbGrab) return;
+      const grab = activeKbGrab;
+      activeKbGrab = null;
+      grab.handleEl.setAttribute('aria-pressed', 'false');
+      grab.itemEl.classList.remove('is-kb-grabbed');
+      if (!commitChanges) {
+        if (grab.changed) {
+          applyProfileLayoutPayload({ profiles: grab.origProfiles, profile_layout: grab.origLayout });
+          renderProfiles();
+          const h = $('profileList')?.querySelector(grab.handleSelector);
+          h?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          h?.focus({ preventScroll: true });
+        }
+        announceReorder('已取消键盘排序');
+        return;
+      }
+      if (grab.changed) {
+        const { rootOrder, folderMembers } = readDomLayoutState();
+        persistProfileLayout(rootOrder, folderMembers, {
+          announcement: `${grab.label} 已放置到新位置`,
+          focusSelector: grab.handleSelector,
+        });
+      } else {
+        announceReorder(`${grab.label} 位置未变`);
+      }
+    }
+
+    function handleDragHandleKeydown(ev, { kind, id, label, itemEl, handleEl }) {
+      const handleSelector = kind === 'folder'
+        ? `details.profile-folder[data-folder-id="${CSS.escape(id)}"] > summary .drag-handle`
+        : `.profile-item[data-profile-id="${CSS.escape(id)}"] .drag-handle`;
+
+      if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const plan = moveItemInLayout(kind, id, ev.key === 'ArrowUp' ? 'up' : 'down');
+        if (!plan) return;
+        persistProfileLayout(plan.rootOrder, plan.folderMembers, {
+          announcement: plan.announcement,
+          focusSelector: handleSelector,
+          useViewTransition: true,
+        });
+        return;
+      }
+
+      if (ev.key === ' ' || ev.key === 'Enter') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (activeKbGrab && activeKbGrab.handleEl === handleEl) {
+          endKbGrab(true);
+        } else {
+          if (activeKbGrab) endKbGrab(true);
+          activeKbGrab = {
+            kind,
+            id,
+            label,
+            itemEl,
+            handleEl,
+            handleSelector,
+            origProfiles: JSON.parse(JSON.stringify(state.profiles)),
+            origLayout: JSON.parse(JSON.stringify(state.profileLayout)),
+            changed: false,
+            moving: false,
+          };
+          handleEl.setAttribute('aria-pressed', 'true');
+          itemEl.classList.add('is-kb-grabbed');
+          announceReorder(`已抓取 ${label}，按上下方向键移动，按空格或回车放下，按 Esc 取消`);
+        }
+        return;
+      }
+
+      if (activeKbGrab && activeKbGrab.handleEl === handleEl) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          endKbGrab(false);
+          return;
+        }
+        if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const parent = itemEl.parentElement;
+          if (!parent) return;
+          const isValidSibling = el => el && (kind === 'folder'
+            ? (el.matches('.profile-folder') || el.matches('.profile-item'))
+            : (parent === $('profileList') ? (el.matches('.profile-folder') || el.matches('.profile-item')) : el.matches('.profile-item')));
+          const sib = ev.key === 'ArrowUp' ? itemEl.previousElementSibling : itemEl.nextElementSibling;
+          if (!isValidSibling(sib)) return;
+          activeKbGrab.moving = true;
+          if (ev.key === 'ArrowUp') moveNodeBefore(parent, itemEl, sib);
+          else moveNodeBefore(parent, itemEl, sib.nextElementSibling);
+          activeKbGrab.changed = true;
+          itemEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          handleEl.focus({ preventScroll: true });
+          activeKbGrab.moving = false;
+          const siblings = [...parent.children].filter(isValidSibling);
+          const pos = siblings.indexOf(itemEl) + 1;
+          announceReorder(`${label} 已${ev.key === 'ArrowUp' ? '上移' : '下移'}至第 ${pos} 位`);
+        }
+      }
+    }
+
+    function createProfileItemNode(p) {
+      const displayName = p.version_tag
+        ? p.name.replace(/^[vV]\d+(?:\.\d+)*/, p.version_tag) : p.name;
+      const item = document.createElement('div');
+      item.className = 'profile-item' + (p.id === state.currentId ? ' active' : '');
+      item.dataset.profileId = p.id;
+      item.dataset.kind = 'profile';
+
+      const handle = document.createElement('button');
+      handle.type = 'button';
+      handle.className = 'drag-handle';
+      handle.title = '拖动排序（或按空格进入键盘排序 / Alt+↑↓）';
+      handle.setAttribute('aria-label', `拖动或排序配置 ${displayName}`);
+      handle.setAttribute('aria-pressed', 'false');
+      handle.innerHTML = ICON_GRIP;
+
+      const infoBtn = document.createElement('button');
+      infoBtn.type = 'button';
+      infoBtn.className = 'p-info';
+      infoBtn.setAttribute('aria-pressed', String(p.id === state.currentId));
+      infoBtn.title = displayName;
+      infoBtn.innerHTML = ICON_FILE;
+
+      const nameWrap = document.createElement('span');
+      nameWrap.className = 'p-name';
+      const parts = String(displayName || '').match(/^(.+?)\s+\(([^()]+)\)$/);
+      const mainSpan = document.createElement('span');
+      mainSpan.className = 'p-name-main';
+      mainSpan.textContent = parts ? parts[1] : displayName;
+      nameWrap.appendChild(mainSpan);
+      if (parts) {
+        const subSpan = document.createElement('span');
+        subSpan.className = 'p-name-sub';
+        subSpan.textContent = parts[2];
+        nameWrap.appendChild(subSpan);
+      }
+      infoBtn.appendChild(nameWrap);
+
+      const actions = document.createElement('div');
+      actions.className = 'item-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'p-edit';
+      editBtn.title = '重命名 (F2)';
+      editBtn.setAttribute('aria-label', `重命名配置 ${p.name}`);
+      editBtn.innerHTML = ICON_EDIT;
+
+      const moveBtn = document.createElement('button');
+      moveBtn.type = 'button';
+      moveBtn.className = 'p-move';
+      moveBtn.title = '移动位置或归属文件夹';
+      moveBtn.setAttribute('aria-label', `移动配置 ${p.name}`);
+      moveBtn.setAttribute('aria-haspopup', 'menu');
+      moveBtn.innerHTML = ICON_MOVE;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'p-del';
+      delBtn.title = '删除此配置';
+      delBtn.setAttribute('aria-label', `删除配置 ${p.name}`);
+      delBtn.innerHTML = ICON_DEL;
+
+      const kbHint = document.createElement('div');
+      kbHint.className = 'kb-hint';
+      kbHint.setAttribute('aria-hidden', 'true');
+      kbHint.textContent = '↑↓ 移动 · 空格放下 · Esc 取消';
+
+      actions.append(editBtn, moveBtn, delBtn);
+      item.append(handle, infoBtn, actions, kbHint);
+
+      const triggerRename = () => startInlineRename({
+        kind: 'profile',
+        id: p.id,
+        currentName: p.name,
+        hostEl: item,
+        labelEl: infoBtn,
+      });
+
+      handle.addEventListener('click', ev => ev.stopPropagation());
+      handle.addEventListener('pointerdown', ev => startPointerDrag(ev, { kind: 'profile', id: p.id, itemEl: item, handleEl: handle }));
+      handle.addEventListener('keydown', ev => handleDragHandleKeydown(ev, { kind: 'profile', id: p.id, label: `配置 ${p.name}`, itemEl: item, handleEl: handle }));
+      handle.addEventListener('blur', () => {
+        if (activeKbGrab && activeKbGrab.handleEl === handle && !activeKbGrab.moving) {
+          endKbGrab(true);
+        }
+      });
+
+      nameWrap.addEventListener('dblclick', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        triggerRename();
+      });
+
+      infoBtn.addEventListener('click', () => {
+        if (item.dataset.renaming === 'true') return;
+        loadProfile(p);
+        if (p.id) persistUiState({ last_profile_id: p.id });
+        collapseProfiles();
+      });
+
+      item.addEventListener('keydown', ev => {
+        if (ev.key === 'F2' && item.dataset.renaming !== 'true') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          triggerRename();
+        }
+      });
+
+      editBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        triggerRename();
+      });
+      moveBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        openSidebarActionMenu({ kind: 'profile', id: p.id, anchorBtn: moveBtn });
+      });
+      delBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        deleteProfile(p);
+      });
+
+      return item;
+    }
+
+    function createFolderNode(folder, memberProfiles) {
+      const details = document.createElement('details');
+      details.className = 'profile-folder';
+      details.dataset.folderId = folder.id;
+      details.dataset.kind = 'folder';
+      details.open = folder.open !== false;
+
+      const summary = document.createElement('summary');
+      summary.className = 'folder-head';
+
+      const handle = document.createElement('button');
+      handle.type = 'button';
+      handle.className = 'drag-handle';
+      handle.title = '拖动排序文件夹（或按空格进入键盘排序 / Alt+↑↓）';
+      handle.setAttribute('aria-label', `拖动或排序文件夹 ${folder.name}`);
+      handle.setAttribute('aria-pressed', 'false');
+      handle.innerHTML = ICON_GRIP;
+
+      const chevWrap = document.createElement('span');
+      chevWrap.style.display = 'inline-flex';
+      chevWrap.innerHTML = ICON_CHEVRON;
+
+      const iconWrap = document.createElement('span');
+      iconWrap.style.display = 'inline-flex';
+      iconWrap.innerHTML = ICON_FOLDER;
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'f-name';
+      nameEl.textContent = folder.name;
+      nameEl.title = folder.name;
+
+      const countEl = document.createElement('span');
+      countEl.className = 'f-count';
+      countEl.textContent = String(memberProfiles.length);
+
+      const actions = document.createElement('div');
+      actions.className = 'item-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'p-edit';
+      editBtn.title = '重命名文件夹 (F2)';
+      editBtn.setAttribute('aria-label', `重命名文件夹 ${folder.name}`);
+      editBtn.innerHTML = ICON_EDIT;
+
+      const moveBtn = document.createElement('button');
+      moveBtn.type = 'button';
+      moveBtn.className = 'p-move';
+      moveBtn.title = '调整文件夹顺序';
+      moveBtn.setAttribute('aria-label', `移动文件夹 ${folder.name}`);
+      moveBtn.setAttribute('aria-haspopup', 'menu');
+      moveBtn.innerHTML = ICON_MOVE;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'p-del';
+      delBtn.title = '删除文件夹（保留内部配置）';
+      delBtn.setAttribute('aria-label', `删除文件夹 ${folder.name}`);
+      delBtn.innerHTML = ICON_DEL;
+
+      actions.append(editBtn, moveBtn, delBtn);
+      summary.append(handle, chevWrap, iconWrap, nameEl, countEl, actions);
+
+      const body = document.createElement('div');
+      body.className = 'folder-body';
+      if (memberProfiles.length) {
+        for (const p of memberProfiles) {
+          body.appendChild(createProfileItemNode(p));
+        }
+      } else {
+        const empty = document.createElement('div');
+        empty.className = 'folder-empty';
+        empty.textContent = '空文件夹 · 拖入配置或从菜单移入';
+        body.appendChild(empty);
+      }
+
+      const kbHint = document.createElement('div');
+      kbHint.className = 'kb-hint';
+      kbHint.setAttribute('aria-hidden', 'true');
+      kbHint.textContent = '↑↓ 移动 · 空格放下 · Esc 取消';
+
+      details.append(summary, kbHint, body);
+
+      const triggerRename = () => startInlineRename({
+        kind: 'folder',
+        id: folder.id,
+        currentName: folder.name,
+        hostEl: summary,
+        labelEl: nameEl,
+      });
+
+      handle.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); });
+      handle.addEventListener('pointerdown', ev => startPointerDrag(ev, { kind: 'folder', id: folder.id, itemEl: details, handleEl: handle }));
+      handle.addEventListener('keydown', ev => handleDragHandleKeydown(ev, { kind: 'folder', id: folder.id, label: `文件夹 ${folder.name}`, itemEl: details, handleEl: handle }));
+      handle.addEventListener('blur', () => {
+        if (activeKbGrab && activeKbGrab.handleEl === handle && !activeKbGrab.moving) {
+          endKbGrab(true);
+        }
+      });
+
+      nameEl.addEventListener('dblclick', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        triggerRename();
+      });
+
+      summary.addEventListener('keydown', ev => {
+        if (ev.key === 'F2' && summary.dataset.renaming !== 'true') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          triggerRename();
+        }
+      });
+
+      editBtn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        triggerRename();
+      });
+      moveBtn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openSidebarActionMenu({ kind: 'folder', id: folder.id, anchorBtn: moveBtn });
+      });
+      delBtn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        deleteFolder(folder);
+      });
+
+      details.addEventListener('toggle', () => {
+        if (suppressFolderToggleSync) return;
+        toggleFolderOpen(folder.id, details.open);
+      });
+
+      return details;
+    }
+
+    function renderProfiles() {
+      const box = $('profileList');
+      if (!box) return;
+      closeSidebarMenu();
+      suppressFolderToggleSync = true;
+      box.innerHTML = '';
+      const { folders, folderMap, profileMap, rootOrder, folderMembers } = getStructuredLayout();
+      if (!state.profiles.length && !folders.length) {
+        box.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">暂无保存的配置，点击上方「+ 新建」创建。</div>';
+        suppressFolderToggleSync = false;
+        return;
+      }
+      for (const tok of rootOrder) {
+        if (tok.startsWith('folder:')) {
+          const fid = tok.slice(7);
+          const folder = folderMap.get(fid);
+          if (!folder) continue;
+          const members = (folderMembers[fid] || []).map(pid => profileMap.get(pid)).filter(Boolean);
+          box.appendChild(createFolderNode(folder, members));
+        } else if (tok.startsWith('profile:')) {
+          const pid = tok.slice(8);
+          const p = profileMap.get(pid);
+          if (!p) continue;
+          box.appendChild(createProfileItemNode(p));
+        }
+      }
+      suppressFolderToggleSync = false;
+    }
+
+    $('profileList')?.addEventListener('focusin', ev => {
+      const target = ev.target;
+      if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return;
+      const item = target.closest('.profile-item, summary.folder-head');
+      if (!item || item.getAnimations?.().some(a => a.playState === 'running')) return;
+      item.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
 
     function loadProfile(p) {
       state.currentId = p.id || null;
@@ -788,16 +2664,27 @@ h2 span{font-size:12px}
       $('exePath').value = p.exe || '';
       $('engineSelect').value = state.engines.some(e => e.path === p.exe) ? p.exe : '';
       $('libDirs').value = (p.lib_dirs || []).join('\n');
-      $('p_port').value = p.port || 8080;
+      $('p_port').value = p.port || state.strataDesktopPort || 47831;
       const params = p.params || {};
-      for (const k of PARAM_KEYS) {
-        const el = $('p_' + k);
-        if (el) el.value = params[k] ?? '';
+      state.loadedParams = params;
+      for (const {key, switch: toggle} of fields) {
+        const el = $('p_' + key);
+        const val = params[key] ?? (key === 'ngram_update' ? true : '');
+        if (toggle) el.checked = !!val;
+        else if (el.tagName === 'SELECT') ensureSelectOption(el, val);
+        else el.value = val;
       }
-      $('p_mtp_enabled').checked = !!params.mtp_enabled;
-      $('p_vision').checked = !!params.vision;
+      $('p_ngram_mmap').value = params.ngram_mmap || state.defaultNgramMmap || DEFAULT_NGRAM_MMAP;
       $('extraArgs').value = p.extra_args || '';
       $('envText').value = p.env_text || '';
+      if (p.folder_id) {
+        const folder = (state.profileLayout?.folders || []).find(f => f.id === p.folder_id);
+        if (folder && folder.open === false) {
+          folder.open = true;
+          toggleFolderOpen(folder.id, true);
+        }
+      }
+      syncPerfControls();
       renderProfiles();
       renderAssetSelects();
       syncPathTitles();
@@ -813,19 +2700,17 @@ h2 span{font-size:12px}
     }
 
     function readForm(forceNewId = false) {
-      const params = {
-        mtp_enabled: $('p_mtp_enabled').checked,
-        vision: $('p_vision').checked,
-      };
-      for (const k of PARAM_KEYS) {
-        params[k] = ($('p_' + k)?.value || '').trim();
+      const params = {...state.loadedParams};
+      for (const {key, switch: toggle} of fields) {
+        const el = $('p_' + key);
+        params[key] = toggle ? el.checked : el.value.trim();
       }
       return {
         id: forceNewId ? '' : (state.currentId || ''),
         name: $('profileName').value.trim(),
         exe: $('exePath').value.trim(),
         lib_dirs: $('libDirs').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
-        port: parseInt($('p_port').value || '8080', 10) || 8080,
+        port: parseInt($('p_port').value || String(state.strataDesktopPort || 47831), 10) || state.strataDesktopPort || 47831,
         params,
         extra_args: $('extraArgs').value,
         env_text: $('envText').value,
@@ -837,46 +2722,165 @@ h2 span{font-size:12px}
       return /[\s"]/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s;
     }
 
+    let commandForCopy = '';
+    function maskedLog(log) {
+      let text = log || '暂无运行日志。';
+      for (const key of new Set([state.status?.api_key, state.apiKey, state.defaultApiKey])) {
+        if (key && key !== 'none') text = text.replaceAll(key, '********');
+      }
+      return text.replace(/(--api-key[= ]+|Bearer +)("[^"]*"|'[^']*'|\S+)/gi, '$1********');
+    }
+
+    const previewPanel = document.querySelector('.command-preview');
+    let previewTimer, previewRevision = 0;
+    previewPanel.ontoggle = updatePreview;
     function updatePreview() {
       const f = readForm();
-      const args = ['--serve'];
-      const p = f.params;
-      const push = (flag, val) => { if (val) args.push(flag, val); };
-      push('--pack', p.pack);
-      push('--native', p.native);
-      push('--native-dense-gguf', p.native_dense_gguf);
-      push('--ple-gguf', p.ple_gguf);
-      push('--ple-io', p.ple_io);
-      push('--ple-row-cache', p.ple_row_cache);
-      push('--expert-profile', p.expert_profile);
-      push('--expert-cache', p.expert_cache);
-      push('--prefill', p.prefill);
-      push('--kv', p.kv);
-      if (p.vision) args.push('--vision');
-      push('--max-context', p.max_context);
-      push('--kv-resident', p.kv_resident);
-      push('--kv-mode', p.kv_mode);
-      push('--rope-scaling', p.rope_scaling);
-      push('--rope-scale', p.rope_scale);
-      push('--expert-topk', p.expert_topk);
-      push('--moe-norm-mode', p.moe_norm_mode);
-      push('--moe-adaptive-topk', p.moe_adaptive_topk);
-      push('--vram-reserve-mib', p.vram_reserve_mib);
-      if (p.mtp_enabled && p.mtp_path) push('--mtp', p.mtp_path);
-      push('--spec', p.spec);
-      const extra = (f.extra_args || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
-      if (extra.length) args.push(...extra);
+      renderApiPanel();
+      const revision = ++previewRevision;
+      if (!previewPanel.open) return;
+      $('btnCopyCmd').disabled = true;
+      $('cmdPreview').textContent = '生成中…';
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(async () => {
+        try {
+          const {args} = await api('/api/preview', {method:'POST', body:JSON.stringify({
+            exe:f.exe, params:f.params, extra_args:f.extra_args
+          })});
+          if (revision !== previewRevision) return;
+          showCommand(f, ['--serve', ...args]);
+          $('btnCopyCmd').disabled = false;
+        } catch (err) {
+          if (revision === previewRevision) $('cmdPreview').textContent = err.message;
+        }
+      }, 100);
+    }
+    function showCommand(f, args) {
       const envPrefix = (f.env_text || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#') && s.includes('=')).map(s => `${s}`).join(' ');
-      const full = `${envPrefix ? envPrefix + '  ' : ''}${q(f.exe || 'strata.exe')} ${args.map(q).join(' ')}`;
-      $('cmdPreview').textContent = full;
+      const apiKey = ($('p_api_key')?.value || '').trim();
+      const port = f.port || state.strataDesktopPort || 47831;
+      const serveCmd = `python -u -m serve.server --engine strata --config standalone-runtime.json --host 0.0.0.0 --port ${port} --api-key ${q(apiKey || 'none')}`;
+      const engineCmd = `${envPrefix ? envPrefix + '  ' : ''}${q(f.exe || 'strata.exe')} ${args.map(q).join(' ')}`;
+      commandForCopy = `# 1. OpenAI/Anthropic HTTP API 服务\n${serveCmd}\n\n# 2. 底层引擎参数 (写入 standalone-runtime.json)\n${engineCmd}`;
+      $('cmdPreview').textContent = apiKey
+        ? commandForCopy.replace('--api-key ' + q(apiKey), '--api-key ********')
+        : commandForCopy;
+    }
+
+    function renderApiPanel() {
+      const grid = $('apiEndpointGrid');
+      const badge = $('apiPhaseBadge');
+      const meta = $('apiPanelMeta');
+      if (!grid || !badge) return;
+
+      const st = state.status || {};
+      const net = state.network || {};
+      const defaultPort = state.strataDesktopPort || 47831;
+      const activePort = (st.running && st.port) ? st.port : (parseInt($('p_port')?.value || String(defaultPort), 10) || defaultPort);
+      const activeKey = st.running ? String(st.api_key ?? '') : ($('p_api_key')?.value || '').trim();
+      const compatPort = st.running
+        ? (st.compat_port || null)
+        : (($('p_compat_share_port')?.checked && activePort !== state.compatSharePort) ? state.compatSharePort : null);
+
+      if (st.running && st.api_ready) {
+        badge.className = 'api-phase ready';
+        badge.textContent = `API 已就绪 · :${activePort}`;
+        const modelLabel = st.health?.model ? `模型 ${st.health.model}` : (st.profile_name || '已加载');
+        const compatText = compatPort ? ` · 兼听 :${compatPort}` : '';
+        meta.textContent = `${modelLabel}${compatText}`;
+      } else if (st.running) {
+        badge.className = 'api-phase loading';
+        badge.textContent = st.api_reachable ? 'API 加载中' : 'API 启动中';
+        meta.textContent = `PID ${st.pid || '?'} · 监听 0.0.0.0:${activePort}` + (compatPort ? ` & :${compatPort}` : '');
+      } else {
+        badge.className = 'api-phase';
+        badge.textContent = 'API 未启动';
+        meta.textContent = `启动后将监听 0.0.0.0:${activePort}` + (compatPort ? ` 及兼容端口 :${compatPort}` : '');
+      }
+
+      const cards = [];
+      if (net.tailscale_ip) {
+        cards.push({
+          label: 'Tailscale 地址（供另一台电脑连接）',
+          value: `http://${net.tailscale_ip}:${activePort}/v1`,
+        });
+        if (compatPort) {
+          cards.push({
+            label: `Tailscale 兼容共享端口 (:${compatPort})`,
+            value: `http://${net.tailscale_ip}:${compatPort}/v1`,
+          });
+        }
+      }
+      if (net.tailscale_dns) {
+        cards.push({
+          label: 'Tailscale MagicDNS 域名',
+          value: `http://${net.tailscale_dns}:${activePort}/v1`,
+        });
+      }
+      if (net.primary_lan_ip) {
+        cards.push({
+          label: '局域网地址 (LAN)',
+          value: `http://${net.primary_lan_ip}:${activePort}/v1`,
+        });
+      }
+      cards.push({
+        label: '本机地址 (Local)',
+        value: `http://127.0.0.1:${activePort}/v1`,
+      });
+      cards.push({
+        label: activeKey ? '当前 API 密钥 (Bearer)' : '当前 API 密钥',
+        value: activeKey ? '********' : '免密 (none)',
+        copyValue: activeKey || '',
+      });
+
+      grid.innerHTML = '';
+      for (const c of cards) {
+        const chip = document.createElement('div');
+        chip.className = 'api-chip';
+        const body = document.createElement('div');
+        body.className = 'api-chip-body';
+        const lbl = document.createElement('div');
+        lbl.className = 'api-chip-label';
+        lbl.textContent = c.label;
+        const code = document.createElement('code');
+        code.textContent = c.value;
+        code.title = c.value;
+        body.appendChild(lbl);
+        body.appendChild(code);
+        chip.appendChild(body);
+        const copyVal = c.copyValue !== undefined ? c.copyValue : c.value;
+        if (copyVal) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'api-copy';
+          btn.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+          btn.title = '复制' + c.label;
+          btn.setAttribute('aria-label', btn.title);
+          btn.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(copyVal);
+              toast(c.copyValue !== undefined ? "已复制 API 密钥" : `已复制：${copyVal}`, 'ok');
+            } catch {
+              toast('复制失败，请手动选中复制', 'err');
+            }
+          };
+          chip.appendChild(btn);
+        }
+        grid.appendChild(chip);
+      }
     }
 
     function renderStatus(st) {
       state.status = st || {};
       const pill = $('statusPill');
-      if (st?.running) {
+      if (st?.running && st?.api_ready) {
         pill.className = 'status-pill running';
-        $('statusText').textContent = `运行中 · PID ${st.pid}`;
+        $('statusText').textContent = `API 已就绪 · :${st.port || state.strataDesktopPort || 47831}`;
+        $('btnStart').disabled = true;
+        $('btnStop').disabled = false;
+      } else if (st?.running) {
+        pill.className = 'status-pill loading';
+        $('statusText').textContent = `加载模型中 · PID ${st.pid}`;
         $('btnStart').disabled = true;
         $('btnStop').disabled = false;
       } else {
@@ -885,16 +2889,77 @@ h2 span{font-size:12px}
         $('btnStart').disabled = false;
         $('btnStop').disabled = true;
       }
+      renderApiPanel();
     }
 
     async function api(url, opts = {}) {
       const r = await fetch(url, {
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(lanKey ? {'X-Launcher-Key':lanKey} : {}) },
         ...opts,
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      if (!r.ok) {
+        const err = new Error(data.error || `HTTP ${r.status}`);
+        err.status = r.status;
+        err.data = data;
+        throw err;
+      }
       return data;
+    }
+
+    function openConflictDialog(precheck) {
+      const dialog = $('conflictDialog');
+      const list = $('conflictList');
+      const heading = $('conflictDialogHeadingText');
+      const lead = $('conflictDialogLead');
+      const confirmBtn = $('conflictConfirmBtn');
+      list.innerHTML = '';
+      const items = (precheck && Array.isArray(precheck.items)) ? precheck.items : [];
+      const hasDesktop = Boolean(precheck?.has_desktop_conflict || items.some(it => it.kind === 'desktop'));
+      const portNum = precheck?.port || state.strataDesktopPort || 47831;
+      const portDesc = precheck?.compat_port ? `:${portNum} / :${precheck.compat_port}` : `:${portNum}`;
+      if (heading) {
+        heading.textContent = hasDesktop
+          ? `检测到 Strata 桌面版正在运行（共用端口 :${portNum}）`
+          : `检测到端口或引擎冲突（${portDesc}）`;
+      }
+      if (lead) {
+        lead.textContent = hasDesktop
+          ? `单引擎与 Strata 桌面版使用相同 API 端口（${portDesc}），客户端无需改地址。是否关闭当前的 Strata 桌面版并启动单引擎？`
+          : `单引擎将绑定端口 ${portDesc} 对外提供 API 服务。是否先关闭以下占用进程并释放端口，再启动单引擎？`;
+      }
+      if (confirmBtn) {
+        confirmBtn.textContent = hasDesktop ? '关闭桌面版并启动' : '关闭冲突进程并启动';
+      }
+      if (!items.length) {
+        const li = document.createElement('li');
+        li.className = 'conflict-item';
+        li.innerHTML = '<strong>检测到 Strata 桌面版或同端口进程占用</strong><span>点击下方确认按钮将自动关闭冲突进程并启动单引擎。</span>';
+        list.appendChild(li);
+      } else {
+        for (const it of items) {
+          const li = document.createElement('li');
+          li.className = 'conflict-item';
+          const title = document.createElement('strong');
+          title.textContent = it.title || '环境冲突';
+          const detail = document.createElement('span');
+          detail.textContent = it.detail || '';
+          li.appendChild(title);
+          li.appendChild(detail);
+          list.appendChild(li);
+        }
+      }
+      if (dialog.open) dialog.close('');
+      dialog.returnValue = '';
+      return new Promise(resolve => {
+        const onClose = () => {
+          const val = dialog.returnValue || '';
+          dialog.returnValue = '';
+          resolve(val);
+        };
+        dialog.addEventListener('close', onClose, { once: true });
+        dialog.showModal();
+      });
     }
 
     async function saveProfile(forceNew = false) {
@@ -912,8 +2977,8 @@ h2 span{font-size:12px}
         $('profileName').value = f.name;
       }
       try {
-        const res = await api('/api/profiles', { method: 'POST', body: JSON.stringify(f) });
-        state.profiles = res.profiles;
+        const res = await api(f.id ? '/api/profiles/' + encodeURIComponent(f.id) : '/api/profiles', { method: f.id ? 'PUT' : 'POST', body: JSON.stringify(f) });
+        applyProfileLayoutPayload(res);
         state.currentId = res.profile.id;
         renderProfiles();
         toast(`已保存配置：${res.profile.name}`, 'ok');
@@ -926,10 +2991,11 @@ h2 span{font-size:12px}
       if (!confirm(`确定删除配置「${p.name}」吗？`)) return;
       try {
         const res = await api(`/api/profiles/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
-        state.profiles = res.profiles;
+        applyProfileLayoutPayload(res);
         if (state.currentId === p.id) {
           state.currentId = state.profiles[0]?.id || null;
           if (state.profiles[0]) loadProfile(state.profiles[0]);
+          else renderProfiles();
         } else {
           renderProfiles();
         }
@@ -940,50 +3006,40 @@ h2 span{font-size:12px}
     }
 
     async function launchDesktop() {
+      const btn = $('btnStartDesktop');
+      if (btn) btn.disabled = true;
       try {
         const f = readForm();
         if (!f.exe) return toast('请先选择或填写引擎路径', 'err');
         const st = await api('/api/desktop-status');
-        let doRestart = false;
-        let doHotswap = false;
+        let payload = { ...f, sync: true, restart: false, hotswap: false, stop_engine_only: false, auto_load: true };
+
         if (st?.host_api_ready) {
-          const loaded = (st.loaded_instances || [])
-            .map(i => `${i.label || i.model} (${i.status || 'running'})`)
-            .join('、');
-          const ok = confirm(
-            `检测到 Strata 桌面版正在运行，将在【不关闭桌面版、保持远程隧道链接不变】的前提下热切换模型：\n\n` +
-            `1. 卸载当前模型：${loaded || '当前无已加载模型'}\n` +
-            `2. 写入启动器所选的引擎版本与模型配置（自动备份 .launcher.bak）\n` +
-            `3. 在桌面版内部直接加载新模型\n\n` +
-            `确定开始热切换？`
-          );
-          if (!ok) return;
-          doHotswap = true;
-        } else if (st?.running) {
-          const pids = [...(st.desktop_pids || []), ...(st.engine_pids || [])].join(', ');
-          const ok = confirm(
-            `检测到 Strata 桌面版/引擎正在运行（PID: ${pids || '未知'}），但未能自动连上桌面版内部接口。\n\n` +
-            `是否结束当前运行进程，写入启动器当前配置（自动备份 .launcher.bak），重启桌面版并自动加载模型？`
-          );
-          if (!ok) return;
-          doRestart = true;
+          toast('正在关闭当前运行模型并按新配置热启动（桌面版保持开启）…', 'warn');
+          payload.hotswap = true;
+        } else if ((st?.desktop_pids || []).length > 0) {
+          toast('桌面版已开启但暂未连上内部接口：正在仅停止旧引擎并写入新配置（不关桌面版）…', 'warn');
+          payload.stop_engine_only = true;
+          payload.auto_load = false;
         }
+
         const res = await api('/api/launch-desktop', {
           method: 'POST',
-          body: JSON.stringify({ ...f, sync: true, restart: doRestart, hotswap: doHotswap, auto_load: true }),
+          body: JSON.stringify(payload),
         });
         if (res.hotswapped) {
           const unloadedCount = (res.unloaded || []).length;
+          const strayCount = (res.killed_stray_engine_pids || []).length;
+          const strayNote = strayCount ? `，清理残留引擎 ${strayCount} 个` : '';
           toast(
-            `已热切换（未关桌面版/隧道不变）：已卸载 ${unloadedCount} 个模型，正在加载 ${res.model_id}`,
+            `已保持桌面版运行：已停止旧模型（${unloadedCount} 个${strayNote}），正在加载新配置 ${res.model_id}`,
             'ok'
           );
-        } else if (res.restarted) {
+        } else if (res.stopped_engine_only) {
+          const n = (res.stopped_pids || []).length;
           toast(
-            res.auto_loaded
-              ? `已重启 Strata 桌面版并开始自动加载模型：${res.model_id || ''}`
-              : '已重启 Strata 桌面版（未检测到内部接口，请手动点加载模型）',
-            res.auto_loaded ? 'ok' : 'warn'
+            `已保持桌面版开启：停止旧引擎 ${n} 个并写入新配置 ${res.model_id || ''}，请在桌面版点「加载模型」`,
+            'warn'
           );
         } else {
           toast(
@@ -995,19 +3051,60 @@ h2 span{font-size:12px}
         }
       } catch (e) {
         toast('操作桌面版失败：' + e.message, 'err');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
     async function launchEngine() {
       const f = readForm();
       if (!f.exe) return toast('请先选择或填写引擎路径', 'err');
+      const btn = $('btnStart');
+      const apiKey = ($('p_api_key')?.value || '').trim();
+      const compatEnabled = $('p_compat_share_port') ? !!$('p_compat_share_port').checked : true;
+      const payload = {
+        ...f,
+        api_key: apiKey,
+        compat_share_port_enabled: compatEnabled,
+        force_close: false,
+      };
+      if (btn) btn.disabled = true;
       try {
-        const res = await api('/api/launch', { method: 'POST', body: JSON.stringify(f) });
+        const pre = await api(`/api/launch-precheck?port=${encodeURIComponent(f.port || state.strataDesktopPort || 47831)}&compat_port=${compatEnabled ? '1' : '0'}`);
+        if (pre?.has_conflict) {
+          const choice = await openConflictDialog(pre);
+          if (choice !== 'force_close') {
+            if (btn) btn.disabled = false;
+            return;
+          }
+          payload.force_close = true;
+          toast('正在关闭现有 Strata 进程并释放端口…', 'warn');
+        }
+        let res;
+        try {
+          res = await api('/api/launch', { method: 'POST', body: JSON.stringify(payload) });
+        } catch (err) {
+          if (err.status === 409 && err.data?.precheck && !payload.force_close) {
+            const choice = await openConflictDialog(err.data.precheck);
+            if (choice !== 'force_close') {
+              if (btn) btn.disabled = false;
+              return;
+            }
+            payload.force_close = true;
+            toast('正在关闭现有 Strata 进程并释放端口…', 'warn');
+            res = await api('/api/launch', { method: 'POST', body: JSON.stringify(payload) });
+          } else {
+            throw err;
+          }
+        }
+        if (res.network) state.network = res.network;
         renderStatus(res);
-        toast(`引擎已启动 (PID ${res.pid})`, 'ok');
+        const compatTip = res.compat_port ? `（兼听 :${res.compat_port}）` : '';
+        toast(`单引擎 API 服务已启动 (PID ${res.pid} · :${res.port}${compatTip})，正在加载模型…`, 'ok');
         refreshLogs();
       } catch (e) {
         toast('启动失败：' + e.message, 'err');
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -1035,42 +3132,25 @@ h2 span{font-size:12px}
     async function refreshLogs() {
       try {
         const res = await api('/api/logs');
+        if (res.reload?.remaining_ms > 0) markReload(res.reload.source, res.reload.remaining_ms);
+        if (res.network) state.network = res.network;
         renderStatus(res.status);
         const box = $('logBox');
         const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 24;
-        box.textContent = res.log || '暂无运行日志。';
+        const output = maskedLog(res.log);
+        if (box.textContent !== output) box.textContent = output;
         if (atBottom) box.scrollTop = box.scrollHeight;
       } catch { /* ignore transient */ }
     }
 
     const PARAM_TIPS = {
+      ...Object.fromEntries(fields.filter(f => f.tip).map(f => ['p_' + f.key, f.tip])),
       engineSelect: '自动扫描本机已安装的官方版（0.1.84/0.1.77/0.1.73）、自定义 q4_lite-4090 及 v9/v10/v11 实验版引擎；选中后会自动填充下方路径与 DLL 目录。',
       exePath: '实际启动的 strata.exe 可执行文件绝对路径，可手动改成任意本地构建版本。',
       libDirs: '启动前追加到 PATH 的 CUDA/运行时 DLL 搜索目录（如 cublas64_13.dll 所在目录）。留空则默认仅使用引擎自身所在目录。',
-      p_pack: 'Strata 模型包目录，内含 tokenizer、索引与切分元数据，必须与主模型版本匹配。',
-      p_port: '同步到 Strata Desktop 时写入的端口。直接启动本地引擎时不传递此设置。',
-      p_native: '主干模型 GGUF 文件（如 trunk40-UD-Q8_K_XL.gguf），存放核心注意力与 MoE 权重。',
-      p_native_dense_gguf: 'Dense 层权重来源 GGUF，通常与主模型 --native 指向同一文件。',
-      p_ple_gguf: 'PLE / Engram 查表权重 GGUF（官方一般用 Q6_K_XL-00002，4090 实验版可用 BF16 engram）。',
-      p_expert_profile: '专家激活热度分布统计文件（.bin），用于决定哪些热点专家优先驻留 24 GB 显存以提升命中率。',
-      p_mtp_path: 'MTP 多 token 预测草稿头运行目录（mtp-rt），存放 Q8_0 专家与 dense 权重。',
-      p_mtp_enabled: '启用 MTP 草稿头进行投机解码，可在不损失输出质量的前提下显著提升生成速度（需占用约 900 MiB 显存）。',
-      p_vision: '开启视觉编码器支持（需要配套的 mmproj-BF16.gguf），关闭可节省少量内存与启动时间。',
-      p_prefill: '单次 Prefill 提示词处理批量大小。4090 上 4096 稳妥，8192 长文本吞吐更高但峰值显存略增。',
-      p_max_context: '允许的最大上下文窗口长度（token 数，如 1048576 = 1M）。设越大 KV 池上限越高。',
-      p_kv_resident: '常驻显存的热 KV Cache token 数（如 32768），超出部分会按策略管理，避免长对话爆显存。',
-      p_kv: 'KV Cache 量化精度：int8 / q8_0 省显存且质量接近无损，fp16 占双倍显存。',
-      p_kv_mode: 'KV Cache 管理模式。elastic 为 Ada 实验版弹性模式（按需扩缩，长上下文更稳）。留空则用引擎默认。',
-      p_expert_cache: '显存专家缓存槽位策略。auto 会根据剩余显存自动尽量多放热点专家，也可手动填数字。',
-      p_spec: '投机解码每步草稿预测 token 数（常见 2 或 3）。过高且命中率低时反而会拖慢解码。',
-      p_vram_reserve_mib: '预留给系统桌面/显示器的显存余量（MiB）。24G 4090 建议 512~1024，太小可能 OOM。',
-      p_ple_io: 'PLE/Engram 查表读取方式。direct 使用 Direct I/O 绕过系统页缓存，减少内存抖动（实验版参数）。',
-      p_ple_row_cache: 'PLE/Engram 行缓存大小（行数，如 1048576）。越大命中越高，但会占用更多系统内存。',
-      p_rope_scaling: '超长上下文位置编码缩放算法（如 yarn）。用于把训练长度外推到 128K~1M。',
-      p_rope_scale: 'RoPE 缩放倍率（如 4 表示按 4 倍扩展上下文窗口），需与 --rope-scaling 配合。',
-      p_expert_topk: 'MoE 每 token 激活的专家数量（实验版支持手动指定如 16）。越高理论越准但计算量更大。',
-      p_moe_norm_mode: 'MoE 路由权重归一化模式（如 token_alpha，Ada 实验版调优参数）。',
-      p_moe_adaptive_topk: '自适应 Top-K 阈值（如 0.08）：按置信度动态裁剪低贡献专家以提速，0 或留空关闭。',
+      p_port: '默认与 Strata 桌面版使用相同 API 端口 (47831)，本机 DSH 与远程客户端无需改端口即可无缝切换；单引擎直启监听 0.0.0.0:<端口>，冲突时自动弹窗询问是否关闭桌面版。',
+      p_api_key: '默认使用 Strata 桌面版的共享密码。直接发送 HTTP 请求时，请在请求头中使用 Authorization: Bearer <密钥> 或 x-api-key: <密钥>。留空时不会自动生成密钥。',
+      p_compat_share_port: '开启后，运行引擎的电脑会在所有网络接口上监听 47832 端口，将另一台电脑发来的请求转发到当前 API 端口。如果 API 端口已是 47832，则无需额外转发。',
       extraArgs: '任意未被上方表单覆盖的命令行参数，支持空格或换行分隔，# 开头行作为注释忽略。',
       envText: '启动引擎前注入的环境变量（每行 KEY=VALUE），如 STRATA_MTP_Q4=1、STRATA_MTP_Q4_EXPERTS=q5_0。',
     };
@@ -1112,13 +3192,112 @@ h2 span{font-size:12px}
       }
     }
 
+    const remoteToggle = $('remoteToggle');
+    const localPage = ['127.0.0.1', 'localhost'].includes(location.hostname);
+    function addressRow(container, url, key) {
+      const row = document.createElement('label');
+      const input = document.createElement('input');
+      input.readOnly = true;
+      input.value = url;
+      input.setAttribute('aria-label','启动器访问地址');
+      row.append(input);
+      container.append(row);
+      if (container.id === 'lanUrls' && !key) return;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.textContent = key ? '复制临时链接' : '复制';
+      copy.onclick = async () => {
+        const link = key ? url + '#lan=' + key : url;
+        try {
+          if (navigator.clipboard) await navigator.clipboard.writeText(link);
+          else if (!key) {
+            input.select();
+            if (!document.execCommand('copy')) throw new Error();
+          } else throw new Error();
+          toast(key ? '已复制含管理凭证的临时链接' : '已复制启动器地址','ok');
+        } catch { toast(key ? '复制失败，请在本机允许剪贴板权限' : '已选中地址，请手动复制','err'); }
+      };
+      row.append(copy);
+    }
+    const lanToggle = $('lanToggle');
+    async function lanAccess(enabled) {
+      lanToggle.disabled = true;
+      $('lanState').textContent = '正在检查局域网…';
+      $('lanUrls').replaceChildren();
+      try {
+        const data = await api('/api/launcher/lan', enabled === undefined ? {} :
+          {method:'PUT', body:JSON.stringify({enabled})});
+        lanToggle.indeterminate = false;
+        lanToggle.checked = data.enabled;
+        lanToggle.disabled = !localPage;
+        $('lanState').textContent = (data.enabled
+          ? '已开启 · 同一子网内使用临时链接访问，关闭或退出后失效。'
+          : '已关闭 · 仅在可信的 Wi-Fi 或有线局域网中开启。') +
+          (localPage ? '' : ' 请在运行启动器的电脑上调整。');
+        if (data.enabled) addressRow($('lanUrls'), data.url, data.key);
+      } catch (err) {
+        lanToggle.indeterminate = true;
+        $('lanState').textContent = err.message;
+      }
+    }
+    lanToggle.onchange = () => {
+      const next = lanToggle.checked;
+      lanToggle.checked = !next;
+      if (confirm(next ? '局域网使用未加密 HTTP。持有临时链接的同子网设备可获取密钥并控制引擎。请仅在可信网络中开启，确认继续？' : '关闭局域网访问并使当前临时链接失效？')) lanAccess(next);
+    };
+    async function remoteAccess(enabled) {
+      remoteToggle.disabled = $('remoteRefresh').disabled = true;
+      $('remoteState').textContent = '正在检查 Tailscale…';
+      $('remoteUrls').replaceChildren();
+      try {
+        const data = await api('/api/launcher/tailscale', enabled === undefined ? {} :
+          {method:'PUT', body:JSON.stringify({enabled})});
+        remoteToggle.checked = data.enabled;
+        remoteToggle.disabled = !localPage || (!data.online && !data.enabled);
+        const message = data.enabled
+          ? '已开启 · 有访问权限的 Tailscale 设备可管理启动器。'
+          : '已关闭 · 开启后可从另一台电脑管理启动器，不影响模型 API。';
+        $('remoteState').textContent = message + (!data.online ? ' Tailscale 尚未连接。' : '') +
+          (localPage ? '' : ' 请在运行启动器的电脑上调整。');
+        for (const url of data.urls) addressRow($('remoteUrls'), url);
+      } catch (err) {
+        remoteToggle.indeterminate = true;
+        $('remoteState').textContent = err.message;
+        return;
+      } finally {
+        $('remoteRefresh').disabled = false;
+      }
+      remoteToggle.indeterminate = false;
+    }
+    $('remoteRefresh').onclick = () => { remoteAccess(); lanAccess(); };
+    remoteToggle.onchange = () => {
+      const next = remoteToggle.checked;
+      remoteToggle.checked = !next;
+      const port = location.port;
+      const prompt = next
+        ? `开启后，Tailscale 网络中获准访问端口 ${port} 的设备可查看配置、获取密钥并控制引擎。转发会保留到手动关闭。确认开启？`
+        : `将移除转发到本机启动器的 Tailscale Serve 规则（端口 ${port}），包括手动创建的同一条规则。远程页面将断开。确认关闭？`;
+      if (confirm(prompt)) remoteAccess(next);
+    };
+
     async function init() {
+      lanAccess();
+      remoteAccess();
       attachHelpTips();
       const data = await api('/api/state');
       state.engines = data.engines || [];
       state.assets = data.assets || {};
       state.profiles = data.profiles || [];
+      state.profileLayout = data.profile_layout || { folders: [], root_order: [] };
+      state.network = data.network || {};
+      state.defaultApiKey = data.default_api_key || '';
+      state.strataDesktopPort = data.strata_desktop_port || 47831;
+      state.compatSharePort = data.compat_share_port || 47832;
       const uiState = data.ui_state || {};
+      state.apiKey = typeof uiState.api_key === 'string' ? uiState.api_key : state.defaultApiKey;
+      state.compatSharePortEnabled = uiState.compat_share_port_enabled !== false;
+      if ($('p_api_key')) $('p_api_key').value = state.apiKey;
+      if ($('p_compat_share_port')) $('p_compat_share_port').checked = state.compatSharePortEnabled;
       if (uiState.model_locks && typeof uiState.model_locks === 'object') {
         modelLocks = { ...DEFAULT_LOCKS, ...uiState.model_locks };
         try { localStorage.setItem('strataLauncher.modelLocks', JSON.stringify(modelLocks)); } catch {}
@@ -1132,7 +3311,7 @@ h2 span{font-size:12px}
       applyAssets(state.assets);
       renderEngines();
       renderStatus(data.status);
-      $('logBox').textContent = data.log || '暂无运行日志。';
+      $('logBox').textContent = maskedLog(data.log);
       const targetProfile =
         state.profiles.find(p => p.id === uiState.last_profile_id) ||
         state.profiles[0] ||
@@ -1148,15 +3327,118 @@ h2 span{font-size:12px}
     }
 
 
+    const grip = $('profileResize');
+    const panel = $('profilesPanel');
+    const widthKey = 'strataLauncher.profileWidth';
+    function sizePanel(px) {
+      if (px) document.documentElement.style.setProperty('--profile-width', px + 'px');
+      else document.documentElement.style.removeProperty('--profile-width');
+    }
+    try { sizePanel(Number(localStorage.getItem(widthKey))); } catch {}
+    new ResizeObserver(() => {
+      if (panel.offsetWidth && grip.offsetWidth) {
+        grip.setAttribute('aria-valuenow', panel.offsetWidth);
+        grip.setAttribute('aria-valuemin', 190);
+        grip.setAttribute('aria-valuemax', Math.min(640, innerWidth - (innerWidth > 960 ? 640 : 110)));
+      }
+    }).observe(panel);
+    function saveWidth(reset = false) {
+      if (reset) sizePanel(null);
+      try {
+        if (reset) localStorage.removeItem(widthKey);
+        else localStorage.setItem(widthKey, panel.offsetWidth);
+      } catch {}
+    }
+    grip.onpointerdown = e => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      const start = panel.offsetWidth, x = e.clientX;
+      grip.setPointerCapture(e.pointerId);
+      grip.onpointermove = move => {
+        if (move.pointerId === e.pointerId) sizePanel(Math.max(190, start + move.clientX - x));
+      };
+      grip.onlostpointercapture = () => {
+        grip.onpointermove = null;
+        sizePanel(panel.offsetWidth);
+        saveWidth();
+      };
+    };
+    grip.ondblclick = () => saveWidth(true);
+    grip.onkeydown = e => {
+      if (e.key === 'Enter') return saveWidth(true);
+      if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      sizePanel(panel.offsetWidth + (e.key === 'ArrowLeft' ? -16 : 16));
+      saveWidth();
+    };
+
+    function collapseProfiles() {
+      $('profilesToggle').setAttribute('aria-expanded', 'false');
+    }
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) collapseProfiles();
+    });
     $('profilesToggle').onclick = function () {
       this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'));
     };
+    document.addEventListener('pointerdown', e => {
+      if (matchMedia('(max-width:960px)').matches &&
+          e.target.closest('main,header,.toolbar')) collapseProfiles();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]') &&
+          e.target.closest('#profilesPanel, #profilesToggle') && !e.target.closest('input,[contenteditable=true]')) {
+        collapseProfiles();
+        $('profilesToggle').focus();
+      }
+    });
     let telTimer = null;
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function ensureSelectOption(sel, val) {
+      if (!sel) return;
+      sel.querySelectorAll('option[data-legacy="1"]').forEach(o => o.remove());
+      const s = String(val ?? '');
+      if (s && ![...sel.options].some(o => o.value === s)) {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = `[当前] ${s}`;
+        opt.dataset.legacy = '1';
+        sel.appendChild(opt);
+      }
+      sel.value = s;
+    }
+    function syncPerfControls() {
+      document.querySelectorAll('select[data-combo]').forEach(sel => {
+        const input = $(sel.dataset.combo);
+        if (!input) return;
+        const val = (input.value || '').trim();
+        const presetMatch = [...sel.options].some(o => o.value !== '__custom__' && o.value === val);
+        if (presetMatch) {
+          sel.value = val;
+          input.hidden = true;
+        } else {
+          sel.value = '__custom__';
+          input.hidden = false;
+        }
+      });
+      const sgfSel = $('p_sgf_preset');
+      const sgfOrbSel = $('p_sgf_orbital');
+      const sgfqSel = $('p_sgfq');
+      const kvModeSel = $('p_kv_mode');
+      const sgfToggle = $('p_sgf_enabled');
+      const sgfHint = $('sgfPresetHint');
+      const sgfOn = kvModeSel ? (kvModeSel.value === 'sgf') : false;
+      if (sgfSel) sgfSel.disabled = !sgfOn;
+      if (sgfOrbSel) sgfOrbSel.disabled = !sgfOn;
+      if (sgfqSel) sgfqSel.disabled = !sgfOn;
+      if (sgfToggle) sgfToggle.checked = sgfOn;
+      if (sgfHint) sgfHint.hidden = sgfOn;
+    }
     function syncGmFromForm() {
       document.querySelectorAll('[data-sync]').forEach(el => {
         const src = $(el.dataset.sync);
-        if (src) el.value = src.value;
+        if (!src) return;
+        if (el.tagName === 'SELECT') ensureSelectOption(el, src.value);
+        else el.value = src.value;
       });
     }
     async function refreshTelemetry() {
@@ -1229,6 +3511,7 @@ h2 span{font-size:12px}
           btn.onclick = () => {
             const copy = JSON.parse(JSON.stringify(p));
             copy.id = null;
+            copy.port = state.strataDesktopPort || 47831;
             loadProfile(copy);
             syncGmFromForm();
             toast('已载入校准预设，可点「保存配置」另存', 'ok');
@@ -1240,13 +3523,67 @@ h2 span{font-size:12px}
         box.innerHTML = `<div style="color:var(--muted);font-size:13px">加载校准预设失败：${esc(e.message)}</div>`;
       }
     }
-    const tabs = document.querySelectorAll('nav button');
+    const tabs = document.querySelectorAll('nav button[aria-pressed]');
     const panels = document.querySelectorAll('article');
+    const finder = $('findSetting'), matches = $('matches');
+    function findSettings() {
+      const query = finder.value.trim().toLowerCase();
+      matches.replaceChildren();
+      matches.hidden = !query;
+      if (!query) return;
+      for (const label of document.querySelectorAll('article label, #remoteAccess label[for]')) {
+        const target = label.control;
+        const field = target?.hidden ? $('sel_' + target.id) : target;
+        const remote = field === remoteToggle || field === lanToggle;
+        if (!field || (!remote && field.closest('[hidden]:not(article)'))) continue;
+        const caption = label.cloneNode(true);
+        caption.querySelectorAll('.help-tip,.tip-bubble,select').forEach(el => el.remove());
+        const name = caption.textContent.replace(/\s+/g, ' ').trim();
+        if (!(name + ' ' + field.id).toLowerCase().includes(query)) continue;
+        const tab = remote ? tabs[0] : tabs[Array.from(panels).indexOf(label.closest('article'))];
+        const result = document.createElement('button');
+        result.textContent = tab.title + ' · ' + name;
+        result.onclick = () => {
+          matches.hidden = true;
+          finder.value = '';
+          tab.click();
+          if (remote) showEndpoints(true);
+          for (let el = field.parentElement; el; el = el.parentElement)
+            if (el.tagName === 'DETAILS') el.open = true;
+          field.scrollIntoView({block:'center'});
+          field.focus({preventScroll:true});
+          label.animate([{backgroundColor:'rgba(90,134,255,.35)'},{backgroundColor:'transparent'}],1100);
+        };
+        matches.append(result);
+      }
+      if (!matches.childElementCount) matches.textContent = '未找到相关设置';
+    }
+    finder.oninput = finder.onfocus = findSettings;
+    finder.onkeydown = e => {
+      if (e.key === 'Enter' && !e.isComposing) matches.firstElementChild?.click();
+      if (e.key === 'ArrowDown') { e.preventDefault(); matches.firstElementChild?.focus(); }
+    };
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+        e.preventDefault(); finder.focus(); finder.select();
+      }
+      if (e.key === 'Escape') matches.hidden = true;
+    });
+    document.addEventListener('pointerdown', e => {
+      if (!e.target.closest('.finder')) matches.hidden = true;
+    });
+    finder.parentElement.onfocusout = e => {
+      if (!finder.parentElement.contains(e.relatedTarget)) matches.hidden = true;
+    };
     tabs.forEach((tab, index) => tab.onclick = () => {
+      collapseProfiles();
+      $('pageTitle').textContent = tab.title;
+      window.scrollTo(0, 0);
       tabs.forEach((button, i) => {
         button.setAttribute('aria-pressed', String(i === index));
         panels[i].hidden = i !== index;
       });
+      $('apiPanel').hidden = index === 3;
       if (index === 3) $('logBox').scrollTop = $('logBox').scrollHeight;
       if (index === 4) {
         syncGmFromForm();
@@ -1258,16 +3595,103 @@ h2 span{font-size:12px}
         telTimer = null;
       }
     });
-    document.querySelectorAll('[data-sync]').forEach(el => {
-      el.addEventListener('input', () => {
-        const dst = $(el.dataset.sync);
-        if (dst) {
-          dst.value = el.value;
+    document.querySelectorAll('select[data-combo]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const input = $(sel.dataset.combo);
+        if (!input) return;
+        if (sel.value === '__custom__') {
+          input.hidden = false;
+          input.focus();
+        } else {
+          input.value = sel.value;
+          input.hidden = true;
+          syncGmFromForm();
           updatePreview();
         }
       });
     });
+    let lastNonSgfKvMode = 'elastic';
+    $('p_kv_mode').addEventListener('change', () => {
+      if ($('p_kv_mode').value !== 'sgf') lastNonSgfKvMode = $('p_kv_mode').value;
+      syncPerfControls();
+      updatePreview();
+    });
+    $('p_sgf_enabled').addEventListener('change', () => {
+      const kvModeSel = $('p_kv_mode');
+      if ($('p_sgf_enabled').checked) {
+        if (kvModeSel.value !== 'sgf') lastNonSgfKvMode = kvModeSel.value || 'elastic';
+        kvModeSel.value = 'sgf';
+      } else if (kvModeSel.value === 'sgf') {
+        kvModeSel.value = lastNonSgfKvMode || 'elastic';
+      }
+      syncPerfControls();
+      updatePreview();
+    });
+    document.querySelectorAll('[data-sync]').forEach(el => {
+      const handler = () => {
+        const dst = $(el.dataset.sync);
+        if (dst) {
+          if (dst.tagName === 'SELECT') ensureSelectOption(dst, el.value);
+          else dst.value = el.value;
+          syncPerfControls();
+          updatePreview();
+        }
+      };
+      el.addEventListener('input', handler);
+      el.addEventListener('change', handler);
+    });
     $('btnRefreshTel').addEventListener('click', refreshTelemetry);
+    const DEFAULT_NGRAM_MMAP = '';
+    function renderNgramStatus(d) {
+      const box = $('ngramStatusBox');
+      if (!box) return;
+      if (!d || !d.exists) {
+        box.textContent = `未找到 STRNGR01 文件：${d?.path || $('p_ngram_mmap')?.value || DEFAULT_NGRAM_MMAP}`;
+        return;
+      }
+      const magicOk = d.valid_magic ? 'STRNGR01 ✓' : `异常头(${d.magic || '?'})`;
+      const tv = d.tool_versions || {};
+      const tvTxt = (tv.fastsh || tv.pwsh) ? ` · fastsh ${tv.fastsh || '?'} / pwsh ${tv.pwsh || '?'}` : '';
+      box.textContent = `${magicOk} · ${d.size_mib} MiB · write_seq=${d.write_seq} · commits=${d.total_commits} · acc=${d.total_accepts} · rej=${d.total_rejects}${tvTxt}${d.mtime ? ` · 更新 ${d.mtime}` : ''}`;
+    }
+    async function refreshNgramStatus() {
+      const box = $('ngramStatusBox');
+      try {
+        const path = ($('p_ngram_mmap')?.value || '').trim();
+        const res = await fetch('/api/ngram' + (path ? `?path=${encodeURIComponent(path)}` : ''));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderNgramStatus(await res.json());
+      } catch (e) {
+        if (box) box.textContent = `读取 STRNGR01 状态失败：${e.message}`;
+      }
+    }
+    $('btnDefaultNgramPath').addEventListener('click', () => {
+      $('p_ngram_mmap').value = state.defaultNgramMmap || DEFAULT_NGRAM_MMAP;
+      updatePreview();
+      refreshNgramStatus();
+    });
+    $('btnRefreshNgram').addEventListener('click', async () => {
+      const btn = $('btnRefreshNgram');
+      const box = $('ngramStatusBox');
+      btn.disabled = true;
+      if (box) box.textContent = '正在刷新 fastsh + PowerShell 7 STRNGR01 语料表…';
+      try {
+        const res = await fetch('/api/ngram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(lanKey ? {'X-Launcher-Key':lanKey} : {}) },
+          body: JSON.stringify({ action: 'refresh', force: true }),
+        });
+        const data = await res.json();
+        if (data.status) renderNgramStatus(data.status);
+        if (!data.ok && box) box.textContent += ` · 刷新失败 (${data.output || 'unknown'})`;
+        else if (box) box.textContent += ` · 已刷新 (${data.elapsed_ms} ms)`;
+      } catch (e) {
+        if (box) box.textContent = `刷新语料表失败：${e.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    setTimeout(refreshNgramStatus, 300);
     $('btnGmSave').addEventListener('click', () => saveProfile(false));
     $('btnGmApplyDesktop').addEventListener('click', async () => {
       await saveProfile(false);
@@ -1301,6 +3725,9 @@ h2 span{font-size:12px}
       el.addEventListener('input', () => { syncPathTitles(); updatePreview(); });
       el.addEventListener('change', () => { syncPathTitles(); updatePreview(); });
     });
+    $('btnNewFolder').addEventListener('click', () => {
+      createFolder('新建文件夹', { startRename: true });
+    });
     $('btnNewProfile').addEventListener('click', () => {
       const cur = readForm(true);
       cur.id = null;
@@ -1312,12 +3739,10 @@ h2 span{font-size:12px}
     $('btnSave').addEventListener('click', () => saveProfile(false));
     $('btnSaveAs').addEventListener('click', () => saveProfile(true));
     $('btnApplyStrata').addEventListener('click', applyStrata);
-    document.querySelectorAll('.lock-btn[data-lock]').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        const k = btn.dataset.lock;
-        modelLocks[k] = !modelLocks[k];
+    document.querySelectorAll('.lock-switch[data-lock]').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const k = chk.dataset.lock;
+        modelLocks[k] = chk.checked;
         saveLocks();
         if (modelLocks[k]) autoMatchFromNative($('p_native')?.value || '');
         else renderAssetSelects();
@@ -1340,9 +3765,139 @@ h2 span{font-size:12px}
       });
       $(inputId).addEventListener('input', () => renderAssetSelects());
     }
+    if ($('p_api_key')) {
+      $('p_api_key').addEventListener('change', () => {
+        state.apiKey = $('p_api_key').value.trim();
+        persistUiState({ api_key: state.apiKey });
+        updatePreview();
+      });
+    }
+    if ($('btnResetApiKey')) {
+      $('btnResetApiKey').addEventListener('click', () => {
+        const key = state.defaultApiKey || '';
+        $('p_api_key').value = key;
+        state.apiKey = key;
+        persistUiState({ api_key: key });
+        updatePreview();
+        toast(key ? `已同步桌面版共享密码` : '未检测到桌面版共享密码', key ? 'ok' : 'err');
+      });
+    }
+    if ($('btnClearApiKey')) {
+      $('btnClearApiKey').addEventListener('click', () => {
+        $('p_api_key').value = '';
+        state.apiKey = '';
+        persistUiState({ api_key: '' });
+        updatePreview();
+        toast('已设为免密模式 (api_key=none)', 'ok');
+      });
+    }
+    if ($('p_compat_share_port')) {
+      $('p_compat_share_port').addEventListener('change', () => {
+        state.compatSharePortEnabled = !!$('p_compat_share_port').checked;
+        persistUiState({ compat_share_port_enabled: state.compatSharePortEnabled });
+        updatePreview();
+      });
+    }
     $('btnStartDesktop').addEventListener('click', launchDesktop);
     $('btnStart').addEventListener('click', launchEngine);
     $('btnStop').addEventListener('click', stopEngine);
+    let _substrateReady = false;
+    let reloadTimer;
+    function markReload(source, duration) {
+      const btn = $('btnHotReload');
+      clearTimeout(reloadTimer);
+      btn.dataset.source = source;
+      reloadTimer = setTimeout(() => delete btn.dataset.source, duration);
+    }
+    async function refreshSubstrateStatus() {
+      const btn = $('btnSubstrate');
+      if (!btn) return;
+      try {
+        const f = typeof readForm === 'function' ? readForm() : { params: {} };
+        const p = f.params || {};
+        const qs = new URLSearchParams({
+          pack: p.pack || '',
+          native: p.native || '',
+          expert_profile: p.expert_profile || '',
+          exe: f.exe || '',
+        });
+        const res = await api('/api/substrate?' + qs.toString());
+        _substrateReady = res.status === 'ready';
+        btn.dataset.source = _substrateReady ? res.source || '' : '';
+        btn.setAttribute('aria-pressed', String(_substrateReady));
+        if (_substrateReady) {
+          const gib = res.total_bytes ? (res.total_bytes / 1073741824).toFixed(1) : '?';
+          btn.querySelector("span").textContent = `RAM · 常驻 (${gib}G)`;
+          btn.title = `RAM 已常驻 ${gib} GiB (PID ${res.holder_pid || '?'})，点击释放共享内存底座`;
+        } else if (!res.daemon_exe) {
+          btn.querySelector("span").textContent = 'RAM · 未编译';
+          btn.title = '未找到 strata-substrate.exe';
+        } else {
+          btn.querySelector("span").textContent = 'RAM · 未常驻';
+          btn.title = '点击将权重常驻共享内存，后续引擎重启秒级就绪';
+        }
+      } catch (_) {}
+    }
+    async function toggleSubstrate() {
+      const btn = $('btnSubstrate');
+      if (!btn) return;
+      const f = typeof readForm === 'function' ? readForm() : { params: {} };
+      const p = f.params || {};
+      const action = _substrateReady ? 'stop' : 'start';
+      btn.disabled = true;
+      btn.querySelector("span").textContent = action === 'start' ? 'RAM · 装载中...' : 'RAM · 释放中...';
+      try {
+        const res = await api('/api/substrate', {
+          method: 'POST',
+          body: JSON.stringify({
+            action, source: 'manual',
+            pack: p.pack || '',
+            native: p.native || '',
+            expert_profile: p.expert_profile || '',
+            mtp_path: p.mtp_enabled ? (p.mtp_path || '') : '',
+            exe: f.exe || '',
+          }),
+        });
+        if (res.error) toast(res.error, 'err');
+        else toast(action === 'start' ? '已启动 RAM 冷权重底座（后台装载中）' : '已释放 RAM 冷权重底座', 'ok');
+      } catch (e) {
+        toast('冷底座操作失败：' + e.message, 'err');
+      } finally {
+        btn.disabled = false;
+        setTimeout(refreshSubstrateStatus, 1200);
+      }
+    }
+    if ($('btnSubstrate')) {
+      $('btnSubstrate').addEventListener('click', toggleSubstrate);
+      setTimeout(refreshSubstrateStatus, 1500);
+      setInterval(refreshSubstrateStatus, 10000);
+    }
+    if ($('btnHotReload')) {
+      $('btnHotReload').addEventListener('click', async () => {
+        const btn = $('btnHotReload');
+        const defPort = state.strataDesktopPort || 47831;
+        const f = typeof readForm === 'function' ? readForm() : { port: defPort };
+        btn.disabled = true;
+        btn.querySelector("span").textContent = '热更中...';
+        try {
+          const res = await api('/api/reload-runtime', {
+            method: 'POST',
+            body: JSON.stringify({ source: 'manual', port: Number(f.port || defPort) }),
+          });
+          if (res.status === 'ok') {
+            markReload('manual', 6000);
+            toast(`热更新完成 (gen=${res.gen}, ${res.ms} ms, 继承专家=${res.inherited_experts})`, 'ok');
+          } else {
+            toast(`热更新未生效 (${res.status || 'err'}: ${res.reason || res.error || ''})`, 'err');
+          }
+        } catch (e) {
+          toast('热更新失败：' + e.message, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.querySelector("span").textContent = '热更新';
+        }
+      });
+    }
     async function shutdownLauncher() {
       if (!confirm('确定关闭 Strata配置启动器后台服务？\n（不影响已打开的 Strata 桌面版；关闭后下次双击 BAT 可重新启动。）')) return;
       try {
@@ -1369,7 +3924,7 @@ h2 span{font-size:12px}
 
     $('btnShutdown').addEventListener('click', shutdownLauncher);
     $('btnCopyCmd').addEventListener('click', async () => {
-      await navigator.clipboard.writeText($('cmdPreview').textContent);
+      await navigator.clipboard.writeText(commandForCopy);
       toast('已复制启动命令', 'ok');
     });
 
