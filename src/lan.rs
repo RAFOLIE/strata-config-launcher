@@ -102,9 +102,13 @@ impl Launcher {
                 send(req, 403, json!({"error":"仅允许同一局域网访问"}));
                 continue;
             }
-            if req.method().as_str() == "GET" && matches!(req.url(), "/" | "/index.html") {
-                super::reply(req, 200, "text/html", self.html.clone());
-            } else if valid {
+            if valid
+                || (req.method().as_str() == "GET"
+                    && matches!(
+                        req.url(),
+                        "/" | "/index.html" | "/preview" | "/preview/" | "/preview/index.html"
+                    ))
+            {
                 self.handle(req)
             } else {
                 send(

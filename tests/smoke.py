@@ -1,5 +1,5 @@
 """Isolated browser and HTTP checks. No engine launch or writes to user profiles."""
-import json, shutil, socket, sys, tempfile, threading, time
+import subprocess, json, shutil, socket, sys, tempfile, threading, time
 from pathlib import Path
 from urllib.request import urlopen, Request
 from playwright.sync_api import sync_playwright
@@ -40,8 +40,17 @@ with tempfile.TemporaryDirectory() as tmp:
             shutil.copyfile(original, dest)
         setattr(server, attr, dest)
     page = (ROOT/'index.html').read_text(encoding='utf8')
+    native='--native' in sys.argv
+    if native:
+        exe=Path(tmp)/'StrataLauncher.exe'
+        shutil.copyfile(ROOT/'desktop/target/release/StrataLauncher.exe',exe)
+        (Path(tmp)/'parameters.json').write_text(test_schema)
+        (Path(tmp)/'config').mkdir()
+        for f in Path(tmp).glob('*.json'):
+            if f.name!='parameters.json':shutil.copyfile(f,Path(tmp)/'config'/f.name)
+        proc=subprocess.Popen([exe,'--headless','--port',str(port)],cwd=tmp)
     worker = threading.Thread(target=server.core.serve,args=(port,page,server.SCHEMA,server.dispatch),daemon=True)
-    worker.start()
+    if not native:worker.start()
     try:
         for _ in range(30):
             try:
@@ -109,7 +118,13 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(api('profiles')['profiles'])==len(saved)
         print('REST and browser OK')
     finally:
-        if worker.is_alive():
+        if native:
+            try:
+                if proc.poll() is None:api('shutdown',{},'POST')
+                assert proc.wait(6)==0
+            finally:
+                if proc.poll() is None:proc.kill()
+        elif worker.is_alive():
             api('shutdown',{},'POST')
             worker.join(5)
             assert not worker.is_alive()

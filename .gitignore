@@ -16,3 +16,10 @@ scan_dirs.json
 dist/
 .DS_Store
 Thumbs.db
+desktop/target/
+desktop/*.json
+desktop/*.log
+WebView2/
+StrataLauncher.exe
+backups/previous.html
+backups/20*.html

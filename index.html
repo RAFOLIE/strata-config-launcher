@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Strata配置启动器 · 引擎与参数控制台</title>
   <script>
+    if (location.protocol === 'file:') {
+      location.replace('http://127.0.0.1:8787/index.html' + location.hash);
+    }
     const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    const workspaceMode = location.pathname !== '/';
     let preferredTheme;
-    try { preferredTheme = localStorage.getItem('strataLauncher.theme') || localStorage.getItem('p7.theme'); } catch {}
+    try { preferredTheme = workspaceMode ? localStorage.getItem('strata.workspace.theme') : localStorage.getItem('strataLauncher.theme') || localStorage.getItem('p7.theme'); } catch {}
     function applyTheme() {
-      document.documentElement.dataset.theme = preferredTheme || (systemTheme.matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = preferredTheme || 'light';
     }
     applyTheme();
     systemTheme.addEventListener('change', applyTheme);
@@ -22,7 +26,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 button,input,select,textarea{font:inherit;color:inherit;border:1px solid #d6deea;background:white;border-radius:8px;min-width:0}
 button,header,.brand,.status-pill,.toolbar,nav,h2,.aside-title,.profile-item,label,.switch-row{display:flex;align-items:center;gap:9px}
 button{cursor:pointer;justify-content:center;padding:8px 15px;font-weight:500;white-space:nowrap;transition:background .15s}
-button:hover{background:#f2f6ff;color:var(--blue);border-color:#bdcdfc}
+button:hover{background:var(--hover);color:var(--accent-ink);border-color:#bdcdfc}
 button:disabled{opacity:.55;cursor:wait}
 :focus-visible{outline:3px solid #97b4ff;outline-offset:2px}
 header{background:white;height:74px;border-bottom:1px solid var(--line);padding:0 32px;gap:24px;position:sticky;top:0;z-index:3}
@@ -87,13 +91,13 @@ details.profile-folder[open]>summary.folder-head .f-chevron{transform:rotate(90d
 .p-edit svg,.p-move svg,.p-del svg{width:14px;height:14px}
 .p-edit:hover,.p-move:hover{color:var(--blue);background:rgba(48,94,235,.1)}
 .p-del:hover{color:#c12640;background:rgba(193,38,64,.1)}
-.is-dragging{position:relative;z-index:30;opacity:.94;box-shadow:0 10px 26px rgba(15,29,58,.22);pointer-events:none;background:white}
+.is-dragging{position:relative;z-index:30;opacity:.94;box-shadow:0 10px 26px rgba(0,0,0,.22);pointer-events:none;background:white}
 .is-kb-grabbed{position:relative;z-index:20;box-shadow:0 6px 20px rgba(48,94,235,.22);outline:2px solid var(--blue);outline-offset:1px;transform:scale(1.01)}
 .profile-item.is-kb-grabbed{flex-wrap:wrap}
 .kb-hint{display:none;flex-basis:100%;font-size:11px;color:var(--blue);padding:2px 6px 0 26px;line-height:1.3}
 .profile-item.is-kb-grabbed>.kb-hint,.profile-folder.is-kb-grabbed>.kb-hint{display:block}
 .inline-rename-input{flex:1;min-width:0;width:100%;padding:3px 7px;font-size:14px;font-weight:500;line-height:1.35;border:1.5px solid var(--blue);border-radius:6px;background:white;color:var(--ink)}
-.sidebar-menu{position:fixed;z-index:60;min-width:196px;max-width:260px;max-height:70vh;overflow:auto;background:white;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 12px 32px rgba(15,29,58,.18);display:flex;flex-direction:column;gap:2px}
+.sidebar-menu{position:fixed;z-index:60;min-width:196px;max-width:260px;max-height:70vh;overflow:auto;background:white;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 12px 32px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
 .sidebar-menu button{justify-content:flex-start;border:none;background:transparent;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--ink);width:100%;text-align:left;gap:8px}
 .sidebar-menu button:hover:not(:disabled){background:#eef3ff;color:var(--blue)}
 .sidebar-menu button:disabled{opacity:.42;cursor:not-allowed}
@@ -131,6 +135,7 @@ h2 span,h2 button{margin-left:auto;font-size:14px;color:var(--muted);font-weight
 .field select{padding:10px 38px 10px 13px;width:100%;display:inline-block;vertical-align:top}
 .field :is(input,textarea,select):focus{outline:none;border-color:#7297ff;box-shadow:0 0 0 3px #e8efff}
 .combo-custom{margin-top:6px}
+.field .combo-custom[hidden]{display:none}
 .field select:disabled{opacity:.5;cursor:not-allowed}
 .field-hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4}
 .field-label-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
@@ -142,7 +147,6 @@ h2 span,h2 button{margin-left:auto;font-size:14px;color:var(--muted);font-weight
 select{cursor:pointer;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;appearance:none!important;-webkit-appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364738a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px 16px}
 select::picker-icon{display:none}
 select::-ms-expand{display:none}
-.engine.grid select,.engine.grid input{height:45px;line-height:23px}
 textarea{resize:vertical;min-height:82px}
 #extraArgs,#envText{min-height:176px}
 summary{cursor:pointer;color:#546783;font-size:14px;list-style:none;display:flex;align-items:center;gap:9px;width:fit-content}
@@ -167,7 +171,6 @@ input[type=checkbox]{appearance:none;background:#b5c0d2;border:none;width:36px;h
 input[type=checkbox]:checked{background:var(--blue)}
 input[type=checkbox]:before{content:'';display:block;background:white;width:15px;height:15px;border-radius:50%;margin:3px;transition:transform .15s}
 input[type=checkbox]:checked:before{transform:translateX(15px)}
-.help-tip{color:#74839b;border:1px solid #9ba9be;border-radius:50%;font:600 11px/14px "Segoe UI";width:16px;text-align:center;cursor:help;flex:none}
 .tip-bubble,.toast{position:fixed;z-index:8;background:#1a2840;color:white;font:14px/1.7 "Microsoft YaHei UI";text-align:left;padding:12px 16px;box-shadow:0 5px 18px #10204025;border-radius:9px;width:min(340px,92vw);display:none;pointer-events:none;overflow-wrap:anywhere}
 .toast{bottom:24px;left:50%;transform:translateX(-50%);width:fit-content;max-width:90vw}
 .toast.err{background:#ae293d}
@@ -268,7 +271,7 @@ h2 span{font-size:12px}
   ::placeholder{color:#899bb6}
   .field :is(input,textarea,select):focus{box-shadow:0 0 0 3px #283c64}
   input[type=checkbox]:not(:checked){background:#586882}
-  .tip-bubble,.toast:not(.err){background:#30405a;border:1px solid #506587}
+  .toast:not(.err){background:#30405a;border:1px solid #506587}
   #cmdPreview,#logBox{background:#0b111d}
   .gm-card,.preset-card{background:#151f30;border-color:#2b3a55}
   .vram-track{background:#233149}
@@ -297,16 +300,15 @@ h2 span{font-size:12px}
 .api-chip-label{font-size:11px;color:var(--muted);line-height:1.25}
 .api-chip code{display:block;font:12.5px/1.4 Consolas,monospace;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 .api-copy{padding:4px 9px;font-size:12px;border-radius:6px;flex:none}
-.api-cfg-row{display:grid;gap:18px 22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .key-input-wrap{display:flex;gap:8px;align-items:center}
 .key-field{position:relative;flex:1;min-width:0}
 .key-field input:not(:focus):not(:placeholder-shown){-webkit-text-fill-color:transparent;color:transparent}
 .key-field:has(input:not(:focus):not(:placeholder-shown))::after{content:"********";position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;font:14px monospace}
+#p_api_key{-webkit-text-security:disc}
 #p_api_key::-ms-reveal{display:none}
 .key-input-wrap button{padding:9px 11px;font-size:13px;flex:none}
 .compat-switch-box{display:flex;flex-direction:column;justify-content:center}
 .compat-switch-box label.check{margin-bottom:4px;cursor:pointer}
-@media(max-width:640px){.api-cfg-row{grid-template-columns:minmax(0,1fr)}}
 /* Modern Web Guidance: native modal <dialog> scroll containment & backdrop */
 dialog:modal{overscroll-behavior:contain}
 dialog::backdrop{overflow:hidden;overscroll-behavior:contain;background:rgba(12,18,30,.52);backdrop-filter:blur(2px)}
@@ -341,16 +343,12 @@ dialog.conflict-dialog h1 svg{width:22px;height:22px;color:#d97706}
 .preset-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#f9fbff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .preset-card .meta{font-size:12px;color:var(--muted);margin-top:3px}
 .gm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.ngram-card{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(48,94,235,0.03);display:grid;gap:10px}
-.ngram-card legend{font-size:13px;font-weight:600;padding:0 6px;color:var(--ink)}
 .ngram-switches{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
 .ngram-switch-label{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .ngram-switch-label input[type="checkbox"][switch]{accent-color:#305eeb;width:36px;height:20px;cursor:pointer;vertical-align:middle}
 .ngram-switch-label input[type="checkbox"][switch]:focus-visible,.ngram-path-row button:focus-visible,.ngram-path-row input:focus-visible{outline:2px solid #305eeb;outline-offset:2px}
 .ngram-path-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ngram-path-row input[type="text"]{flex:1 1 280px;min-width:200px}
-@media (prefers-color-scheme:dark){.ngram-card{background:rgba(96,138,255,0.06)}}
-[data-theme="dark"] .ngram-card{background:rgba(96,138,255,0.06)}
 header{gap:9px;padding-inline:clamp(12px,2vw,32px)}
 .brand{gap:8px;white-space:nowrap;order:-2;margin-right:0}
 .brand span{font-size:15px;color:var(--muted)}
@@ -417,7 +415,7 @@ nav button{padding:12px 6px;gap:7px}
  #btnSave{width:38px;height:38px}
 }
 /* Desktop shell */
-:root{--surface:#fff;--rail:#f7f7f8;--hover:#eaeaec;--line:#e5e5e8;--ink:#202124;--muted:#686973;--blue:#4966ec}
+:root{--surface:#fff;--rail:#f7f7f8;--hover:#eaeaec;--line:#e5e5e8;--ink:#202124;--muted:#686973;--blue:#405adc}
 :root[data-theme=dark]{--surface:#191a1e;--rail:#141519;--hover:#2b2c33;--line:#33343b;--ink:#eeeef2;--muted:#abadb8;--panel:var(--surface);--control:#202126;--border:#393a42}
 html body{font-size:13px;background:var(--surface)}
 html header{background:var(--rail);border-color:var(--line)}
@@ -435,20 +433,35 @@ body .toolbar{position:sticky;top:46px;background:var(--surface);padding:0 18px;
 #matches button{width:100%;text-align:left;white-space:normal;justify-content:start;background:transparent;border:0}
 #matches button:hover,body nav button:hover{background:var(--hover)}
 html #btnSave{color:var(--ink);background:var(--rail);border-color:var(--line)}
-body main{width:min(100%,828px);padding:26px 32px 48px}
+body main{width:min(100%,1024px);padding:24px clamp(20px,3vw,40px) 48px}
+body main:has(article:not([hidden]) .tel-grid){width:min(100%,1240px)}
+:root{--canvas:#f6f7fa;--accent-ink:#3455c9}
+:root[data-theme=dark]{--canvas:#121317;--accent-ink:#9aafff}
+body :is(button,summary,select,input,textarea):focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+body main :is(input,select,.gm-table,.tel-grid){font-variant-numeric:tabular-nums}
+body .field-hint{line-height:1.6}
+body .tel-grid{grid-template-columns:1.25fr 1.35fr 1fr .8fr;gap:0}
+body .tel-grid .gm-card{background:transparent;border:0;border-radius:0;min-width:0;padding:6px 16px;overflow-wrap:anywhere}
+body .tel-grid .gm-card+.gm-card{border-left:1px solid var(--line)}
+body .gm-card .v{font-size:18px;line-height:1.4;font-weight:600}
+body .gm-table th{background:var(--rail)}
+body .gm-table tbody tr:hover{background:var(--hover)}
+body .gm-table-wrap{scrollbar-width:thin}
+@media(max-width:900px){
+ body .tel-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}
+ body .tel-grid .gm-card:nth-child(3){border:0}
+}
 h1{font-size:20px;margin:0 0 18px;letter-spacing:.02em}
 body section,body #apiPanel{background:var(--surface);border-color:var(--line);box-shadow:none;border-radius:11px;padding:17px 19px;margin:0 0 16px}
 body #apiPanel{padding:9px 16px}
 .api-panel-title,body .field label,body summary,body .p-info,body summary.folder-head{font-size:13px;color:var(--ink)}
-body h2{font-size:14px;margin-bottom:15px;gap:8px}
-body h2>svg{width:17px;height:17px;color:var(--muted)}
+body h2{font-size:15px;margin-bottom:16px;gap:8px}
+body h2>svg{width:18px;height:18px;color:var(--accent-ink);flex:none}
 body h2 span,body h2 button{font-size:12px}
-body .grid,body .grid-3{gap:14px}
+body .grid,body .grid-3{gap:16px 20px}
 body .field :is(input:not([type=checkbox]),textarea,select){padding-block:6px;font-size:13px}
-body .engine.grid :is(select,input){height:36px;line-height:20px}
 body .models .field>svg{bottom:10px}
 body .key-input-wrap button{padding:6px 8px;font-size:12px}
-.api-cfg-row{grid-template-columns:1fr;gap:12px}
 body .switch-row{gap:18px;margin-top:14px;padding-top:14px}
 body aside,body nav{background:var(--rail);border-color:var(--line)}
 body .aside-title{font-size:13px}
@@ -486,7 +499,7 @@ body .p-name-sub{font-size:11px}
 @media(max-width:960px){
  body #profilesPanel{position:fixed;z-index:5;display:flex;flex-flow:column nowrap;align-items:stretch;gap:8px;padding:12px;height:auto;box-shadow:0 8px 28px #0003;overscroll-behavior:contain}
  #profilesPanel .aside-title{padding:0 4px;flex:none}
- #profilesPanel #profileList{order:0;overflow:auto;padding:0;flex:1 1 auto}
+ #profilesPanel #profileList{order:0;padding:0}
  #profilesPanel #btnApplyStrata{margin:0;width:100%;flex:none;font-size:13px}
  #btnApplyStrata:after{content:none}
  #profilesPanel #btnApplyStrata span{position:static;clip-path:none;width:auto}
@@ -503,17 +516,22 @@ body .p-name-sub{font-size:11px}
  .toolbar .name{flex:1}
  .finder{position:relative;order:3;left:auto;transform:none;width:100%}
  #matches{width:100%}
- body main{padding:16px 12px}
+ body main{padding:14px 10px}
+ body main .field :is(input:not([type=checkbox]),select){min-height:42px}
+ body main .grid-3{gap:14px}
+ body main h2{margin-bottom:12px;flex-wrap:wrap}
+ body main .tel-grid .gm-card{padding:4px 8px}
+ body main .api-copy{min-width:40px;min-height:40px}
  :root{--dock:calc(60px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(var(--dock) + 12px)}
  body{padding-bottom:var(--dock)}
- body nav{position:fixed;inset:auto 0 0;z-index:6;margin:0;height:var(--dock);padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid var(--line);grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+ body nav{position:fixed;inset:auto 0 0;z-index:6;margin:0;height:var(--dock);padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid var(--line);grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
  body nav button{height:48px;padding:0;gap:3px;border:0;border-radius:9px;font-size:11px;background:transparent;color:var(--muted)}
  body nav button svg{width:20px;height:20px}
  body nav button[aria-pressed=true]{background:#4966ec;color:white}
  body #profilesPanel{inset:auto 0 var(--dock);max-height:65dvh;border:1px solid var(--line);border-radius:16px 16px 0 0}
  .toast{bottom:calc(var(--dock) + 10px)}
- .tel-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .tel-grid .gm-card{padding:10px;overflow-wrap:anywhere}
+
+
  .tel-grid .gm-card .v{font-size:16px}
  .api-panel-meta{overflow-wrap:anywhere}
  .switch-row{row-gap:10px}
@@ -522,7 +540,7 @@ body .p-name-sub{font-size:11px}
  body .key-field{flex-basis:100%}
  h1{margin-bottom:12px;font-size:18px}
 }
-:root[data-theme] body{background:var(--surface)}
+:root[data-theme] body{background:var(--canvas)}
 :root[data-theme] header,:root[data-theme] aside{background:var(--rail)}
 :root[data-theme] .api-panel .api-phase:not(.ready,.loading){background:var(--hover);color:var(--muted)}
 :root[data-theme] .field label{color:var(--ink)}
@@ -530,7 +548,6 @@ body .p-name-sub{font-size:11px}
 :root[data-theme] .profile-item:hover{background:var(--hover)}
 :root[data-theme] .toolbar #btnSave{color:var(--ink);background:var(--rail);border-color:var(--line)}
 :root[data-theme] .toolbar #btnSave:hover{color:var(--blue)}
-body .engine.grid{align-items:end}
 @media(min-width:721px) and (max-width:850px){.toolbar .name{max-width:30%}}
 #profilesToggle[aria-expanded=true]{background:var(--hover);color:var(--blue)}
 .app:has(#profilesToggle[aria-expanded=false]) #profilesPanel{display:none}
@@ -579,6 +596,374 @@ main:has(#terminal:not([hidden])) h1{display:none}
 .remote-urls label{margin:9px 0 0}
 .remote-urls input{flex:1;font:12px Consolas,monospace;padding:7px}
 #lanToggle:checked,#remoteToggle:checked{background:#4966ec}
+/* Strata workspace */
+:root[data-theme=light]{--surface:#fff;--rail:#fcfcfb;--canvas:#fff;--line:#e9e9e7;--hover:#f2f2ef;--ink:#20201f;--muted:#696966;--blue:#2365ef;--accent-ink:#2563de;--control:#fff;--border:#dddeda}
+:root[data-theme=dark]{--canvas:#171819;--rail:#1b1c1d;--surface:#171819;--line:#313235;--hover:#292b2f}
+body{font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI",sans-serif}
+body main,body main:has(article:not([hidden]) .tel-grid){width:100%;min-width:0;--pad:clamp(20px,2.4vw,42px);padding:0 var(--pad) 44px}
+body main>article:not(#terminal),body main>#apiPanel,body main>h1{max-width:1240px;margin-inline:auto}
+body main h1{font-size:17px;letter-spacing:0;margin-block:22px 15px}
+body main section{border-radius:12px;padding:20px;margin-bottom:20px}
+body main h2>svg{color:var(--muted)}
+body main .field :is(input:not([type=checkbox]),select){min-height:38px}
+body header #btnStart{background:#1676eb;color:#fff;border:0;border-radius:8px}
+body header #btnStart:hover{background:#125fc1}
+body .brand span{font-weight:500}
+body .brand span:before{content:" / ";color:var(--muted)}
+body #profilesPanel{padding:17px 12px}
+body .aside-title{font-size:15px;padding-bottom:12px}
+#profilesPanel #profileList{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+#profilesPanel :is(.aside-title,#btnNewProfile,#btnApplyStrata){flex:none}
+#btnRefreshProfiles{border:0;background:transparent;color:var(--muted);padding:6px;border-radius:7px}
+#btnRefreshProfiles:hover{background:var(--hover);color:var(--ink)}
+#btnRefreshProfiles svg{width:16px;height:16px}
+@media(prefers-reduced-motion:no-preference){
+ #btnRefreshProfiles[aria-busy=true] svg{animation:refresh-profiles .8s linear infinite}
+ @keyframes refresh-profiles{to{transform:rotate(360deg)}}
+}
+body #profilesPanel .profile-item.active{background:var(--hover)!important;color:var(--ink)}
+body #profilesPanel .profile-item:nth-child(4n+1) .p-info svg{color:#f58435}
+body #profilesPanel .profile-item:nth-child(4n+2) .p-info svg{color:#00ae82}
+body #profilesPanel .profile-item:nth-child(4n+3) .p-info svg{color:#497aff}
+body #profilesPanel .profile-item:nth-child(4n) .p-info svg{color:#e14d85}
+#profilesPanel #btnNewProfile{display:flex;width:100%;justify-content:flex-start;gap:9px;color:var(--ink);border:1px solid var(--line);background:var(--surface);margin-bottom:14px;padding:9px 12px}
+#profilesPanel #btnNewProfile span{position:static;clip-path:none;width:auto}
+#profilesPanel #btnNewProfile:hover{background:var(--hover)}
+#dashboard>section:first-child{border:0;padding:0}
+#dashboard>section:first-child h2{margin:22px 0 12px}
+#dashboard>section:first-child h2 svg{display:none}
+#dashboard #telUpdated{margin-left:6px}
+#dashboard .tel-grid{grid-template-columns:1.45fr 1.35fr 1fr .8fr;border:1px solid var(--line);border-radius:12px;padding:14px 0}
+#dashboard .gm-card .v{font-size:19px;letter-spacing:-.02em}
+#dashboard .vram-track{height:5px;background:var(--hover)}
+#dashboard .vram-fill{background:#669ffa}
+.digest,.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.digest>div,.charts>div{position:relative;border:1px solid var(--line);border-radius:13px;padding:18px 20px;overflow:hidden}
+.digest>div:after{content:"";position:absolute;inset:0 0 0 auto;width:36%;background:radial-gradient(circle,var(--line) 1.3px,transparent 1.6px) 0 0/7px 7px;mask-image:radial-gradient(ellipse at right,black,transparent 73%);pointer-events:none}
+.digest strong,.charts strong{display:block;font:600 34px/1.25 "Segoe UI",sans-serif;letter-spacing:-.04em;margin:12px 0 6px}
+.digest small,.charts small{display:inline;border:0;padding:0;font-weight:400;font-size:12px;color:var(--muted)}
+.digest svg{position:absolute;right:20px;top:17px;width:22px;height:22px;color:#326cff;fill:currentColor;stroke:none}
+.digest>div+div svg{color:#0aba8b;fill:none;stroke-width:2.3}
+.digest small:before{content:"";display:inline-block;width:7px;height:7px;background:#12b981;border-radius:50%;margin-right:7px}
+.charts{margin-top:18px}
+.charts b{font-size:14px}
+.charts strong{font-size:26px}
+.chart-bars{display:flex;align-items:end;gap:4%;height:112px;padding:0 6%;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 28px)}
+.chart-bars i{flex:1;min-width:0;background:#629eff;border-radius:5px 5px 1px 1px;max-width:90px;position:relative}
+.chart-bars i:nth-child(even){background:#ff944b}
+.chart-bars em{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);width:130%;font:11px/16px "Segoe UI";white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.chart-bars{margin-bottom:16px}
+.chart-bars span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:12px/20px "Segoe UI";white-space:nowrap}
+.capacity{display:flex;margin:16px 0 10px;height:70px;align-items:end;background:repeating-linear-gradient(125deg,transparent 0 5px,var(--line) 5px 6px);gap:3px}
+.capacity i{height:9px;border-radius:8px;background:#64a1ff}
+.capacity i+i{background:#dedfe1;flex:1}
+#dashboard .gm-table-wrap{scrollbar-width:thin}
+@media(min-width:721px){
+ body header{height:56px;padding:0 15px 0 14px;gap:7px}
+ body .brand{gap:12px}
+ body .brand svg{width:30px;height:30px;margin-right:16px;color:#1698f5}
+ body header .finder{position:relative;left:auto;transform:none;width:clamp(155px,22vw,365px);margin-right:10px}
+ body header .finder input{background:var(--hover);border:none;border-radius:8px;height:34px}
+ body .toolbar{height:52px;top:56px;z-index:2;padding:0 var(--pad);margin-inline:calc(-1 * var(--pad))}
+ body .toolbar .name{max-width:60%}
+ body nav,body aside{top:56px;height:calc(100dvh - 56px)}
+ body nav{padding:12px 9px;gap:7px;align-items:center}
+ body nav button{width:36px;height:36px;flex:none;color:var(--muted)}
+ body nav button span{display:none}
+ body nav button[aria-pressed=true],body nav #profilesToggle[aria-expanded=true]{background:var(--hover);color:var(--blue)}
+ body nav #profilesToggle{margin-bottom:12px;position:relative}
+ body nav #profilesToggle:after{content:"";position:absolute;bottom:-10px;width:16px;border-bottom:1px solid var(--line)}
+ body #profileResize{top:56px}
+ body main:has(#terminal:not([hidden])){padding:0;display:flex;flex-direction:column}
+ body main:has(#terminal:not([hidden])) .toolbar{display:none}
+ body #terminal{flex:1;min-height:0}
+ body #dashboard>section:not(:first-child){padding:18px}
+}
+@media(min-width:721px) and (max-width:960px){
+ body #profilesPanel{top:56px}
+ body .toolbar .name{max-width:52%}
+ body header .finder kbd{display:none}
+ body header .finder input{padding-right:5px}
+}
+@media(max-width:1080px){#dashboard .tel-grid{grid-template-columns:1fr 1fr;row-gap:16px}#dashboard .gm-card:nth-child(3){border:0}}
+@media(max-width:720px){
+ body main{--pad:13px}
+ body main section{padding:14px}
+ .digest,.charts{gap:9px}
+ .digest>div,.charts>div{padding:13px}
+ .digest svg{display:none}
+ .digest strong{font-size:26px}
+ .charts{grid-template-columns:1fr}
+ #dashboard .gm-card .v{font-size:16px}
+ body main:has(#terminal:not([hidden])){padding:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ article:not([hidden],#terminal){animation:enter-view .19s ease-out}
+ @keyframes enter-view{from{opacity:.5;transform:translateY(4px)}}
+}
+/* Settings use the available pane width, including when the profile tree is resized. */
+.settings{container:settings / inline-size;--accent:var(--accent-ink)}
+body main .settings section{padding:20px 22px;margin:0 0 18px;min-width:0;border-radius:12px}
+#tuning>.features,#tuning>section:nth-child(2),#tuning .tuning-pair section:first-child{--accent:#099a78}
+#setup>.service,#tuning .tuning-pair section:last-child{--accent:#dc782b}
+#tuning>section:last-child{--accent:#9464d6}
+body main .settings h2{gap:10px;margin:0 0 18px;font-size:15px;line-height:24px}
+body main .settings h2>svg{width:19px;height:19px;color:var(--accent)}
+.settings .field label,.settings .field-label-row{min-height:22px}
+.settings .field label{font-weight:500}
+.settings :is(input,textarea,select){scroll-margin:140px 0 90px}
+.settings :is(select,textarea,input:not([type=checkbox])):hover:not(:disabled,:focus){border-color:var(--muted)}
+.settings details:not(.command-preview){border-top:1px solid var(--line);padding:0;margin:16px 0 0}
+.settings details+details:not(.command-preview){margin-top:0}
+.settings details[open]:not(.command-preview){padding-bottom:14px}
+.settings details:last-of-type:not(.command-preview){margin-bottom:-9px}
+body .settings summary{width:100%;padding:12px 0;color:var(--muted);font-size:13px;line-height:20px}
+.settings summary:before{order:2;margin-left:auto;width:6px;height:6px;flex:none}
+.settings details[open]>summary,.settings summary:hover{color:var(--ink)}
+.settings details .field{margin:0 0 10px}
+#assetCountHint{font-size:12px;font-weight:400;color:var(--muted);margin-left:4px}
+.setup-grid,.service-grid,.editors,.feature-grid,#tuning .grid-3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+#setup :is(.setup-grid,.service-grid)>.field{margin:0}
+.setup-grid>.field:nth-child(-n+2),.feature-grid details{grid-column:1/-1}
+#tuning .feature-grid{gap:0 20px}
+#tuning .feature-grid :is(.switch-row,.ngram-switches){display:contents}
+#tuning .feature-grid label:is(.check,.ngram-switch-label){margin:0;gap:8px;min-height:46px;cursor:pointer;font-size:13px;color:var(--ink)}
+#tuning .feature-grid label input{order:2;margin:0 0 0 auto;flex:none}
+#tuning .feature-grid details{margin-top:8px}
+#tuning .ngram-path-row input{min-width:0}
+#setup .service-grid{grid-template-columns:minmax(125px,22%) minmax(0,1fr)}
+#setup .compat-switch-box{margin-top:15px;padding-top:16px;border-top:1px solid var(--line)}
+#setup .key-input-wrap button{min-height:38px}
+#setup .field-hint,#tuning #ngramStatusBox{overflow-wrap:anywhere}
+#tuning .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tuning .grid-3>.field{margin:0}
+.vision-state{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;line-height:1.6;grid-column:1/-1}
+.vision-state:before{content:'';background:currentColor;width:7px;height:7px;border-radius:50%;flex:none}
+.vision-state[data-state=ready]:before{background:#0fb585}
+.vision-state[data-state=missing]{color:var(--danger,#d97706)}
+.vision-state button{padding:3px 7px;font-size:12px;white-space:nowrap}
+#tuning h2{flex-wrap:wrap}
+#tuning .sgf-set:has(#p_sgf_enabled:not(:checked)) #group-sgf>.field:not(:first-child){display:none}
+#tuning #group-sgf:has(#p_sgf_enabled:not(:checked)){grid-template-columns:1fr}
+#tuning #group-sgf:has(#p_sgf_enabled:not(:checked)) #p_sgf_preset{display:none}
+#tuning #group-sgf:has(#p_sgf_enabled:not(:checked)) .field-label-row{margin:0}
+#tuning .sgf-set:has(#p_sgf_enabled:not(:checked)) .field-hint{margin-top:0}
+#tuning #group-experts,#tuning #group-io{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tuning .field:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px}
+#tuning .field:has(>input[type=checkbox]) label{margin:0}
+#tuning .field>input[type=checkbox]{margin:0}
+#tuning .field select:disabled{opacity:.65}
+body #expert .editor{padding:16px 18px 12px;scroll-margin:130px 0 80px}
+#expert .editor h2{margin-bottom:12px}
+#expert .editor h2 button{margin:0;border:0;background:none;padding:7px}
+#expert .editor h2 button:is(:hover,[aria-pressed=true]){background:var(--hover);color:var(--accent-ink)}
+#expert .editor.large{grid-column:1/-1}
+#expert .code-field{display:grid;grid-template-columns:42px minmax(0,1fr);background:var(--rail);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#expert .code-field:focus-within{border-color:var(--accent-ink)}
+#expert .code-field>*{font:13px/24px "Cascadia Mono",Consolas,monospace;padding:12px;white-space:pre}
+#expert .numbers{height:0;min-height:100%;text-align:right;overflow:hidden;user-select:none;color:var(--muted);border-right:1px solid var(--line)}
+#expert textarea{border:0;outline:0;box-shadow:none;background:transparent;color:var(--ink);width:100%;resize:vertical;tab-size:2;min-height:218px}
+#expert .large textarea{min-height:clamp(260px,48vh,620px)}
+#expert .field-hint{margin-top:10px}
+#expert .command-preview summary{font-weight:600;color:var(--ink);font-size:14px;padding:0;min-height:26px}
+#expert .command-preview summary svg{color:var(--accent-ink)}
+#expert #cmdPreview{font:13px/1.75 "Cascadia Mono",Consolas,monospace}
+@container settings (min-width:621px){
+ #tuning .features h2{margin-bottom:8px}
+ #tuning .feature-grid label:is(.check,.ngram-switch-label){width:fit-content;min-height:42px}
+ #tuning .feature-grid label input{order:0;margin:0 3px 0 0;height:20px}
+ #tuning .feature-grid label input:before{margin-block:2.5px}
+}
+/* Size to the working pane, including the user's resizable profile sidebar. */
+body main:has(.settings:not([hidden]))>:is(.settings,#apiPanel,#pageTitle){max-width:1540px}
+@container settings (min-width:920px){
+ #tuning .feature-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #setup .setup-grid>.field:nth-child(-n+2){grid-column:auto}
+ #setup .setup-grid{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+ #setup .sgf-toggle,#tuning .sgf-toggle{margin-left:8px}
+ #setup .models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
+ #setup .models>:is(h2,.setup-grid,details[open]){grid-column:1/-1}
+ #setup .models details{margin:16px 0 -9px;min-width:0}
+ #setup .models summary{gap:12px}
+ #setup .models details[open]{margin-bottom:0;padding-bottom:0}
+ #setup .models details[open] summary{width:fit-content}
+ #setup .models details[open] .scan-row{flex-wrap:wrap}
+ #setup .service{display:grid;grid-template-columns:minmax(0,1fr) minmax(278px,28%);column-gap:28px}
+ #setup .service h2{grid-column:1/-1}
+ #setup .service-grid{grid-template-columns:minmax(110px,21%) minmax(0,1fr)}
+ #setup .service .compat-switch-box{border:0;margin:0;padding:0;justify-content:center}
+ #tuning #group-io{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #tuning #group-experts{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #tuning .sgf-set:has(#p_sgf_enabled:not(:checked)) .field{display:flex;align-items:center;gap:16px}
+ #tuning .sgf-set:has(#p_sgf_enabled:not(:checked)) .field-hint{margin:0}
+ #expert textarea{min-height:clamp(260px,35dvh,520px)}
+ #expert .large textarea{min-height:clamp(350px,53dvh,740px)}
+}
+@container settings (min-width:1100px){
+ #tuning .tuning-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+ #tuning .tuning-pair .grid-3{gap:16px 12px}
+ #tuning .tuning-pair #group-batch{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container settings (max-width:820px){
+ #tuning .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .settings .editors{grid-template-columns:minmax(0,1fr);gap:0}
+ #expert textarea{min-height:150px;height:162px}
+}
+@container settings (max-width:620px){
+ body main .settings section,body main #expert .editor{padding:14px}
+ #setup .setup-grid,#setup .service-grid,#tuning .grid-3,#tuning #group-experts,#tuning #group-io{grid-template-columns:minmax(0,1fr);gap:14px}
+ #setup .key-input-wrap{flex-wrap:wrap}
+ #setup .key-field{flex-basis:100%}
+ #tuning .feature-grid{column-gap:20px}
+ #assetCountHint{font-size:11px}
+ .settings h2 span{font-size:11px}
+}
+@container settings (max-width:470px){
+ #tuning .feature-grid{grid-template-columns:1fr}
+ #assetCountHint{display:none}
+ body main .settings h2{gap:7px;flex-wrap:wrap}
+ #expert .code-field{grid-template-columns:33px minmax(0,1fr)}
+ #expert .code-field>*{font-size:12px;padding-inline:8px}
+}
+#tuning .edited>label:first-child,#tuning .edited>.field-label-row>label:first-child{color:var(--accent-ink)}
+#tuning .edited>:is(input:not([type=checkbox]),select){border-color:var(--accent-ink)}
+#tuning .restore-group[hidden]{display:none}
+#tuning .restore-group{margin-left:auto;font-size:12px;color:var(--accent-ink);padding:4px 8px;background:var(--rail);white-space:nowrap}
+#tuning .restore-group:hover{background:var(--hover)}
+#tuning h2:has(.restore-group:not([hidden])) span{display:none}
+#tuning h2{min-height:30px}
+/* Benchmark lives outside the settings tabs and the profile editor. */
+#benchOpen {position:relative}
+body:has(#benchmark[open]) #benchOpen {background:var(--hover);color:var(--accent-ink)}
+#benchmark {color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:0;width:min(680px,94vw);max-width:none;max-height:92dvh;border-radius:15px;box-shadow:0 18px 70px #0003;font-size:14px}
+#benchmark[open] {display:flex;flex-direction:column}
+#benchmark [hidden] {display:none!important}
+#benchmark [disabled] {cursor:default}
+#benchmark button {min-height:34px;padding:6px 12px;font-size:13px}
+#benchmark button.primary {color:white;background:#1676eb;border-color:transparent}
+#benchmark button.primary:enabled:hover{background:#125fc1}
+#benchmark .bench-head,#benchmark .bench-foot,.bench-total,.bench-tools,.bench-options,.bench-segments {display:flex;align-items:center;gap:9px}
+#benchmark .bench-head,#benchmark .bench-foot {padding:14px 20px;flex-wrap:wrap}
+.bench-head {border-bottom:1px solid var(--line)}
+.bench-head h2 {margin:0;font-size:16px}
+.bench-head>svg {color:var(--accent-ink);width:20px;height:20px}
+#benchmark #benchClose {margin-left:auto;border:0;background:transparent;padding:6px;color:var(--muted)}
+.bench-body {overflow:auto;padding:18px 22px;scrollbar-gutter:stable;overscroll-behavior:contain}
+.bench-body>*+* {margin-top:16px}
+#benchmark .bench-foot {border-top:1px solid var(--line);justify-content:flex-end}
+#benchMessage {margin-right:auto;flex:1 1 120px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#benchMessage[data-error=true] {color:#e56d52}
+#benchTarget {font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#benchTarget small {display:block;font-weight:400;margin-top:3px}
+#benchChoice {display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+#benchChoice label {margin:0;color:var(--ink);font-size:13px;font-weight:600;gap:7px}
+#benchChoice svg {color:var(--muted);width:16px;height:16px}
+#benchProfile {width:100%;padding:8px 32px 8px 11px;white-space:nowrap;text-overflow:ellipsis}
+#benchChoice:not([hidden])+#benchTarget {margin-top:8px;font-size:13px;color:var(--muted);font-weight:400}
+#benchmark .bench-row small {overflow-wrap:anywhere}
+#benchmark .bench-loading {animation:benchPulse 1.4s ease-in-out infinite}
+#conflictDialog .conflict-item {overflow-wrap:anywhere}
+#benchmark small,.bench-total,.bench-options label {color:var(--muted);font-size:12px}
+#benchmark small {display:block;border:0;padding:0;font-family:inherit;font-weight:400;line-height:1.5}
+#dashboard .tel-actions {display:flex;gap:7px;margin-left:auto}
+#dashboard .tel-actions button {font-size:13px;padding:5px 11px;gap:6px}
+#dashboard #benchDashboard {color:var(--accent-ink)}
+#dashboard #benchDashboard svg {display:block;width:16px;height:16px}
+#dashboard>section:first-child h2 {flex-wrap:wrap}
+.bench-total {justify-content:space-between;margin-bottom:8px}
+#benchmark progress {display:block;height:6px;width:100%;border:0;border-radius:6px;overflow:hidden;background:var(--hover)}
+#benchmark progress::-webkit-progress-bar {background:var(--hover)}
+#benchmark progress::-webkit-progress-value {background:var(--blue);transition:width .25s}
+#benchRows {border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}
+.bench-row {display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:11px;padding:13px 16px}
+.bench-row+.bench-row {border-top:1px solid var(--line)}
+.bench-row>span {display:grid;place-items:center;color:var(--muted);background:var(--hover);border-radius:50%;font-size:12px;aspect-ratio:1}
+.bench-row small {display:block}
+.bench-row>div:last-child {text-align:right}
+.bench-row[data-state=done]>span {background:#10b98120;color:#10ac79}
+.bench-row[data-state=running]>span {background:var(--blue);color:white;animation:benchPulse 1.4s ease-in-out infinite}
+.bench-row[data-state=running] strong {color:var(--accent-ink)}
+@keyframes benchPulse {50%{box-shadow:0 0 0 4px #1676eb25}}
+@media(prefers-reduced-motion:reduce){.bench-row[data-state=running]>span{animation:none}}
+#benchmark.has-report {width:min(920px,94vw)}
+#benchmark.has-report .bench-row {padding-block:8px}
+.bench-tools,.bench-options {flex-wrap:wrap;justify-content:space-between}
+.bench-segments {background:var(--hover);border-radius:8px;padding:3px;gap:0}
+#benchmark .bench-segments button {background:transparent;border:0;min-height:28px;color:var(--muted)}
+#benchmark .bench-segments [aria-pressed=true] {color:var(--ink);background:var(--surface);box-shadow:0 1px 3px #0002}
+#benchImage {display:block;width:100%;aspect-ratio:2400/1260;object-fit:contain;border-radius:10px;margin:12px 0;background:#f9fafb}
+.bench-options {justify-content:flex-start;gap:6px 16px}
+#benchmark .bench-options label {margin:0;gap:6px;cursor:pointer;font-weight:500}
+#benchmark .bench-options input {margin:0;width:15px;height:15px;appearance:auto;accent-color:var(--blue)}
+#benchmark .bench-options input:before {content:none}
+#benchRenderer {margin-left:auto}
+#benchBadge {font-weight:600;color:#0a996d;background:#10b98114;padding:3px 8px;border-radius:6px;font-size:12px}
+#benchStart {margin-right:auto}
+#benchmark:not(.has-report) #benchStart {margin-right:0}
+#benchmark #benchStop {color:#e56d52}
+@media(min-width:1000px){
+ #benchmark.has-report {width:min(1140px,95vw)}
+ #benchmark.has-report .bench-body {display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:center}
+ #benchmark.has-report #benchShare,#benchmark.has-report #benchRows {margin:0}
+ #benchmark.has-report .bench-row {padding:15px 10px;gap:7px;font-size:13px}
+ #benchmark.has-report .bench-row strong {font-size:14px}
+}
+@media(max-width:999px) and (min-width:601px){
+ #benchmark.has-report {width:clamp(560px,82dvh,860px)}
+ #benchmark.has-report #benchShare {margin-top:0}
+ #benchmark.has-report #benchRows {display:grid;grid-template-columns:1fr 1fr}
+ #benchmark.has-report .bench-row {font-size:13px;gap:6px;padding:9px}
+ #benchmark.has-report .bench-row:nth-child(2) {border-top:0}
+ #benchmark.has-report .bench-row:nth-child(even) {border-left:1px solid var(--line)}
+}
+@media(max-width:600px){
+ #benchmark,#benchmark.has-report {width:calc(100vw - 16px);max-height:96dvh}
+ #benchmark .bench-head,#benchmark .bench-foot,.bench-body {padding:12px}
+ #benchmark button {padding-inline:9px}
+ .bench-row {padding:12px 9px;grid-template-columns:20px minmax(0,1fr) auto;gap:7px;font-size:13px}
+ #benchmark small,.bench-options label {font-size:11px}
+ #benchRenderer {margin:0}
+ #benchmark.has-report #benchShare {margin-top:0}
+ #benchMessage {flex-basis:100%}
+ #benchMessage:empty {display:none}
+ #benchmark .bench-foot {gap:5px}
+ .bench-options {gap:7px}
+ #benchmark .bench-foot button {padding-inline:8px}
+}
+/* One non-modal help card shared by all settings. */
+body label .help-tip{position:relative;display:inline-grid;place-items:center;flex:none;margin:0;width:16px;height:16px;border:1px solid currentColor;border-radius:50%;color:var(--muted);font:600 11px/1 "Segoe UI";cursor:pointer}
+.help-tip::after{content:"";position:absolute;inset:-6px}
+body label .help-tip:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--blue);color:white;border-color:var(--blue)}
+.help-tip:focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px}
+.tip-bubble{background:#202124;border:1px solid #414246;box-shadow:0 6px 20px #0003;pointer-events:auto;z-index:80;max-height:calc(100dvh - 20px);overflow:auto}
+#tipMore{margin:6px 0 0 auto;padding:2px 0;background:none;border:0;color:#bcd6ff;font-size:12px;gap:4px}
+#tipMore:hover{text-decoration:underline}
+#tipMore svg{width:14px;height:14px}
+#helpCard{position:fixed;inset:auto 20px auto auto;margin:0;width:min(354px,100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:18px 19px 0;border:1px solid var(--border);border-radius:15px;background:var(--surface);color:var(--ink);box-shadow:0 10px 38px #0002,0 2px 6px #0001;overflow-wrap:anywhere}
+:root[data-theme=dark] #helpCard{background:#222326;border-color:#404247;box-shadow:0 12px 44px #0006}
+.help-head{display:flex;align-items:center;gap:10px}
+.help-head>svg{width:31px;height:31px;flex:none;padding:6px;border-radius:9px;color:var(--accent-ink);background:color-mix(in srgb,var(--accent-ink) 13%,transparent)}
+#helpTitle{margin:0;font-size:16px;line-height:1.4;font-weight:600}
+#helpClose{flex:none;margin-left:auto;padding:6px;border:0;color:var(--muted);background:none}
+#helpClose:hover{color:var(--ink);background:var(--hover)}
+#helpCard p{margin:13px 0 15px;color:var(--ink);font-size:14px;line-height:1.75}
+#helpCard .help-choice{border-radius:9px;padding:12px 14px;background:color-mix(in srgb,var(--accent-ink) 8%,transparent)}
+.help-choice strong{color:var(--accent-ink);font-size:13px}
+#helpCard #helpAdvice{margin:4px 0 0;font-size:13px}
+#helpCard details{margin:15px 0 0;border-top:1px solid var(--line)}
+#helpCard summary{width:100%;padding:13px 0;color:var(--muted);font-size:12px}
+#helpCard summary:hover{color:var(--ink)}
+#helpFlag{margin-left:auto;font:12px Consolas,monospace;white-space:normal}
+#helpCard #helpTechnical{color:var(--muted);margin:0 0 16px;font-size:13px}
+@media(max-width:640px){
+ #helpCard{inset:auto 10px max(10px,env(safe-area-inset-bottom)) 10px;width:auto;max-height:65dvh}
+ #helpClose{padding:9px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #helpCard:popover-open{animation:help-in .16s ease-out}
+ @keyframes help-in{from{opacity:0;transform:translateX(14px)}}
+ @media(max-width:640px){@keyframes help-in{from{opacity:0;transform:translateY(12px)}}}
+}
 </style><!-- Lucide SVGs
 ISC License
 
@@ -659,12 +1044,14 @@ SOFTWARE.
    <button aria-pressed="false" title="高级参数" aria-label="高级参数"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg><span>高级</span></button>
    <button aria-pressed="false" title="运行日志" aria-label="运行日志"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg><span>日志</span></button>
    <button aria-pressed="false" title="监控与调参" aria-label="监控与调参"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg><span>监控</span></button>
+   <button id="benchOpen" title="基准测速 · Benchmark" aria-label="基准测速" aria-haspopup="dialog" aria-controls="benchmark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6.4 2.6 1.8-1.8M12 13l3-3"/><circle cx="12" cy="13.5" r="8.5"/></svg><span>测速</span></button>
   </nav>
  <aside id="profilesPanel">
   <div id="profileResize" role="separator" tabindex="0" aria-label="配置栏宽度" aria-orientation="vertical" aria-controls="profilesPanel" title="左右拖动调整宽度，双击恢复默认"></div>
   <div class="aside-title">
    <span>我的配置</span>
    <div class="aside-actions">
+    <button id="btnRefreshProfiles" type="button" title="刷新配置列表" aria-label="刷新配置列表" aria-controls="profileList"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg></button>
     <button id="btnNewFolder" type="button" title="新建配置文件夹"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>文件夹</span></button>
     <button id="btnNewProfile" type="button" title="新建配置"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M14 19h6"/><path d="M17 16v6"/></svg><span>新建</span></button>
    </div>
@@ -700,48 +1087,16 @@ SOFTWARE.
     </div>
   </div>
 
-  <article>
-   <section>
-    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>推理引擎<span id="engineCountHint"></span></h2>
-    <div class="engine grid">
+  <article id="setup" class="settings">
+   <section class="models">
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>引擎与模型<span id="engineCountHint"></span></h2>
+    <div class="setup-grid">
      <div class="field col-span-2">
               <label for="engineSelect">引擎版本</label>
               <select id="engineSelect"></select>
             </div>
-     <div class="field">
-              <label for="p_port">API 服务端口</label>
-              <input id="p_port" type="number" min="1" max="65535" value="47831" />
-            </div>
-    </div>
-    <div class="api-cfg-row">
-     <div class="field">
-              <label for="p_api_key">API 密钥</label>
-              <div class="key-input-wrap">
-                <div class="key-field"><input id="p_api_key" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空为免密 (none)；默认同步桌面版密码" /></div>
-                <button id="btnResetApiKey" type="button" title="恢复桌面版共享密码">同步桌面密码</button>
-                <button id="btnClearApiKey" type="button" title="清空为免密模式 (api_key=none)">免密</button>
-              </div>
-              <div class="field-hint">在另一台电脑的客户端中填入相同的 API 密钥。清空此处的密钥后，所有能连接到该服务的设备都可免密调用。</div>
-            </div>
-     <div class="field compat-switch-box">
-              <label class="check" for="p_compat_share_port"><input id="p_compat_share_port" type="checkbox" checked /> 同时监听桌面版共享端口 47832</label>
-              <div class="field-hint">如果另一台电脑已通过 47832 端口连接 Strata 桌面版，开启后可继续使用原来的地址。</div>
-            </div>
-    </div>
-    <details><summary>引擎路径与 DLL 目录</summary>
-     <div class="field col-span-2">
-              <label for="exePath">引擎路径 <code>exe</code></label>
-              <input id="exePath" type="text" placeholder="可手动填写任意 strata.exe 路径" />
-            </div>
-            <div class="field col-span-2">
-              <label for="libDirs">DLL 搜索目录 <code>lib_dirs</code> · 每行一个</label>
-              <textarea id="libDirs" rows="2" placeholder="例如：%LOCALAPPDATA%\Strata\custom\q4_lite-4090"></textarea>
-            </div>
-    </details>
-   </section>
-   <section class="models">
-    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>模型设置<span id="assetCountHint"></span></h2>
-    <div class="field">
+
+         <div class="field">
       <label for="sel_native">主模型 GGUF <code>--native</code></label>
       <select id="sel_native" data-target="p_native"></select>
     </div>
@@ -759,7 +1114,9 @@ SOFTWARE.
       </div>
       <select id="sel_pack" data-target="p_pack"></select>
     </div>
-    <details><summary>辅助模型与专家分布</summary>
+
+    </div>
+        <details data-disclosure="aux"><summary>辅助模型与专家分布</summary>
       <div class="field">
         <div class="field-label-row">
           <label for="sel_native_dense_gguf">Dense GGUF <code>--native-dense-gguf</code></label>
@@ -776,27 +1133,19 @@ SOFTWARE.
         <select id="sel_mtp_path" data-target="p_mtp_path"></select>
       </div>
     </details>
-    <div class="field switch-row">
-      <label class="check"><input id="p_mtp_enabled" type="checkbox" /> MTP 草稿头</label>
-      <label class="check"><input id="p_vision" type="checkbox" /> 视觉识别 <code>--vision</code></label>
-    </div>
-    <fieldset class="ngram-card">
-      <legend>fastsh + PowerShell 7 跨会话 N-gram 草稿加速</legend>
-      <div class="ngram-switches">
-        <label class="ngram-switch-label" for="p_ngram_enabled"><input id="p_ngram_enabled" name="ngram_enabled" type="checkbox" switch /> 启用跨会话 N-gram (<code>--ngram-mmap</code>)</label>
-        <label class="ngram-switch-label" for="p_ngram_update"><input id="p_ngram_update" name="ngram_update" type="checkbox" switch checked /> 在线强化与拒绝衰减 (<code>--ngram-update</code>)</label>
-      </div>
-      <div class="field">
-        <label for="p_ngram_mmap">STRNGR01 语料映射文件路径</label>
-        <div class="ngram-path-row">
-          <input id="p_ngram_mmap" name="ngram_mmap" type="text" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="ngramStatusBox" placeholder="例如：%LOCALAPPDATA%\Strata\ngram\strngr01.mmap" />
-          <button id="btnDefaultNgramPath" type="button">默认路径</button>
-          <button id="btnRefreshNgram" type="button">立即刷新语料表</button>
-        </div>
-        <div id="ngramStatusBox" class="field-hint" role="status" aria-live="polite">正在读取 STRNGR01 语料表状态…</div>
-      </div>
-    </fieldset>
-    <details><summary>管理模型库目录</summary>
+
+    <details data-disclosure="paths"><summary>引擎路径与 DLL 目录</summary>
+     <div class="field col-span-2">
+              <label for="exePath">引擎路径 <code>exe</code></label>
+              <input id="exePath" type="text" placeholder="可手动填写任意 strata.exe 路径" />
+            </div>
+            <div class="field col-span-2">
+              <label for="libDirs">DLL 搜索目录 <code>lib_dirs</code> · 每行一个</label>
+              <textarea id="libDirs" rows="2" placeholder="例如：%LOCALAPPDATA%\Strata\custom\q4_lite-4090"></textarea>
+            </div>
+    </details>
+
+        <details data-disclosure="library"><summary>模型库目录<span id="assetCountHint"></span></summary>
       <div class="scan-row" style="margin-top:12px">
         <input id="assetScanDir" type="text" placeholder="添加模型文件夹，如 E:\models" aria-label="添加模型文件夹" />
         <button id="btnAddScanDir" type="button" title="将输入的文件夹加入模型库并自动扫描">+ 添加</button>
@@ -811,38 +1160,127 @@ SOFTWARE.
     <input id="p_native_dense_gguf" type="hidden" />
     <input id="p_expert_profile" type="hidden" />
     <input id="p_mtp_path" type="hidden" />
+
+   </section>
+   <section class="service">
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v7H3zM3 14h18v7H3zM6.5 6.5h1m-1 11h1"/></svg>API 服务</h2>
+    <div class="service-grid">     <div class="field">
+              <label for="p_port">API 服务端口</label>
+              <input id="p_port" type="number" autocomplete="off" min="1" max="65535" value="47831" />
+            </div>
+     <div class="field">
+              <label for="p_api_key">API 密钥</label>
+              <div class="key-input-wrap">
+                <div class="key-field"><input id="p_api_key" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" translate="no" spellcheck="false" placeholder="留空为免密 (none)；默认同步桌面版密码" /></div>
+                <button id="btnResetApiKey" type="button" title="恢复桌面版共享密码">同步桌面密码</button>
+                <button id="btnClearApiKey" type="button" title="清空为免密模式 (api_key=none)">免密</button>
+              </div>
+              <div class="field-hint">客户端需使用相同密钥。清空后，所有能连接的设备都可免密调用。</div>
+            </div>
+</div>
+         <div class="field compat-switch-box">
+              <label class="check" for="p_compat_share_port"><input id="p_compat_share_port" type="checkbox" checked /> 同时监听桌面版共享端口 47832</label>
+              <div class="field-hint">使用桌面版原地址的客户端无需改端口。</div>
+            </div>
+
    </section>
   </article>
-  <article hidden>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>上下文与缓存<span>留空使用引擎默认值</span></h2>
-    <div class="grid-3" id="group-context"></div></section>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>推理与显存</h2><div class="grid-3" id="group-inference"></div></section>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>专家路由</h2><div class="grid-3" id="group-experts"></div></section>
+  <article id="tuning" class="settings" hidden>
+   <section class="features">
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg>推理功能</h2>
+    <div class="feature-grid">
+      <div class="field switch-row">
+      <label class="check"><input id="p_mtp_enabled" type="checkbox" /> MTP 草稿头</label>
+      <label class="check"><input id="p_vision" type="checkbox" aria-describedby="visionStatus" /> 视觉识别 <code>--vision</code></label>
+    </div>
+      <div class="ngram-switches">
+        <label class="ngram-switch-label" for="p_ngram_enabled"><input id="p_ngram_enabled" name="ngram_enabled" type="checkbox" switch /> 跨会话 N-gram</label>
+        <label class="ngram-switch-label" for="p_ngram_update"><input id="p_ngram_update" name="ngram_update" type="checkbox" switch checked /> 在线强化与拒绝衰减</label>
+      </div>
+      <div class="vision-state" id="visionStatus" role="status"></div>
+      <details data-disclosure="corpus"><summary>语料映射与更新</summary><div class="field">
+        <label for="p_ngram_mmap">STRNGR01 语料映射文件路径</label>
+        <div class="ngram-path-row">
+          <input id="p_ngram_mmap" name="ngram_mmap" type="text" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="ngramStatusBox" placeholder="例如：%LOCALAPPDATA%\Strata\ngram\strngr01.mmap" />
+          <button id="btnDefaultNgramPath" type="button">默认路径</button>
+          <button id="btnRefreshNgram" type="button">立即刷新语料表</button>
+        </div>
+        <div id="ngramStatusBox" class="field-hint" role="status" aria-live="polite">正在读取 STRNGR01 语料表状态…</div>
+      </div>
+      </details>
+    </div>
+   </section>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7ZM13 14h4v6h-4Z"/></svg>上下文与显存<span>留空使用引擎默认值</span></h2>
+    <div class="grid-3" id="group-context"></div>
+    <details data-disclosure="io"><summary>PLE 读取与 RoPE 缩放</summary><div class="grid-3" id="group-io"></div></details>
+   </section>
+   <div class="tuning-pair">
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg>MTP 投机与预测加速</h2>
+    <div class="grid-3" id="group-inference"></div>
+   </section>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v7H3zM3 14h18v7H3zM6.5 6.5h1m-1 11h1"/></svg>并发与单槽容量</h2>
+    <div class="grid-3" id="group-batch"></div>
+   </section>
+   </div>
+   <section class="sgf-set">
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M4 10h12M4 15h8M4 20h6m6-2 2 2 4-5"/></svg>SGF 长上下文</h2>
+    <div class="grid-3" id="group-sgf"></div>
+   </section>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>会话缓存</h2>
+    <div class="grid-3" id="group-cache"></div>
+   </section>
+   <section>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6v6H9zM2 16h6v6H2zm14 0h6v6h-6zM12 8v4m-7 4v-4h14v4"/></svg>专家路由与缓存</h2>
+    <div class="grid-3" id="group-experts"></div>
+   </section>
   </article>
-  <article hidden>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动参数</h2><div class="field">
-              <label for="extraArgs">额外参数（支持空格或换行，# 开头为注释）</label>
-              <textarea id="extraArgs" rows="4" placeholder="例如：&#10;--spec-min-p 0.5&#10;--conversation-cache-min-free-mib 8192"></textarea>
-            </div></section>
-   <section><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg>环境设置</h2><div class="field">
-              <label for="envText">环境变量（每行 KEY=VALUE）</label>
-              <textarea id="envText" rows="4" placeholder="例如：&#10;STRATA_MTP_Q4=1&#10;STRATA_MTP_Q4_EXPERTS=q5_0"></textarea>
-            </div></section>
-   <section><details class="command-preview"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动命令预览</summary>
+  <article id="expert" class="settings" hidden>
+   <div class="editors">
+    <section class="editor">
+     <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg><label for="extraArgs">额外启动参数</label><span id="extraArgsCount"></span>
+      <button type="button" title="放大编辑区" aria-label="放大额外启动参数编辑区" aria-pressed="false" aria-controls="extraArgs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+     </h2>
+     <div class="code-field"><div class="numbers" aria-hidden="true"></div><textarea id="extraArgs" rows="8" autocomplete="off" spellcheck="false" wrap="off" placeholder="例如：&#10;--spec-min-p 0.5&#10;--conversation-cache-min-free-mib 8192"></textarea></div>
+     <div class="field-hint">用空格或换行分隔。以 # 开头的行作为注释。</div>
+    </section>
+    <section class="editor">
+     <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3Z M7 9l3 3-3 3m6 0h4"/></svg><label for="envText">环境变量</label><span id="envTextCount"></span>
+      <button type="button" title="放大编辑区" aria-label="放大环境变量编辑区" aria-pressed="false" aria-controls="envText"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+     </h2>
+     <div class="code-field"><div class="numbers" aria-hidden="true"></div><textarea id="envText" rows="8" autocomplete="off" spellcheck="false" wrap="off" placeholder="例如：&#10;STRATA_MTP_Q4=1&#10;STRATA_MTP_Q4_EXPERTS=q5_0"></textarea></div>
+     <div class="field-hint">每行一项，格式为 KEY=VALUE。</div>
+    </section>
+   </div>
+   <section><details class="command-preview" data-disclosure="command"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>启动命令预览</summary>
+    <div class="field-hint">下方隐藏了 API 密钥，复制的完整命令包含密钥。</div>
     <button id="btnCopyCmd" title="复制完整命令（含实际 API 密钥）"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h12v12H9Z M5 15H3V3h12v2"/></svg>复制命令</button>
     <div id="cmdPreview"></div></details></section>
-  </article>
+    </article>
   <article id="terminal" hidden>
     <div id="logBox" tabindex="0" role="region" aria-label="运行日志，每 2 秒刷新"></div>
   </article>
-  <article hidden>
+  <article id="dashboard" hidden>
    <section>
-    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>实时显卡状态<span id="telUpdated">未刷新</span><button id="btnRefreshTel" type="button" style="margin-left:auto;padding:5px 12px;font-size:13px">立即刷新</button></h2>
+    <div class="digest">
+     <div>累计请求<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l6 6v12q0 2-2 2H5q-2 0-2-2V4q0-2 2-2M13 3v6h6Z" fill-rule="evenodd"/></svg><strong id="reqTotal">—</strong><small id="logCount">本地推理日志</small></div>
+     <div>平均生成速度<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17 10 9l5 5 7-9m-7 0h7v7"/></svg><strong id="decodeAvg">—</strong><small>tokens/s · 按请求数加权</small></div>
+    </div>
+     <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>实时显卡状态<span id="telUpdated">未刷新</span>
+      <span class="tel-actions"><button id="benchDashboard" type="button" aria-haspopup="dialog" aria-controls="benchmark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6.4 2.6 1.8-1.8M12 13l3-3"/><circle cx="12" cy="13.5" r="8.5"/></svg>基准测速</button><button id="btnRefreshTel" type="button">立即刷新</button></span>
+     </h2>
     <div class="tel-grid">
      <div class="gm-card"><div class="k">显卡型号</div><div class="v" id="telGpuName" style="font-size:16px">--</div><div class="sub" id="telDriver">驱动 --</div></div>
      <div class="gm-card"><div class="k">显存占用</div><div class="v" id="telVram">--</div><div class="vram-track"><div class="vram-fill" id="telVramBar"></div></div><div class="sub" id="telVramFree">可用 --</div></div>
      <div class="gm-card"><div class="k">GPU 利用率</div><div class="v" id="telUtil">--</div><div class="sub">实时负载</div></div>
      <div class="gm-card"><div class="k">温度</div><div class="v" id="telTemp">--</div><div class="sub">核心温度</div></div>
+    </div>
+    <div class="charts">
+     <div><b>显存分配</b><strong id="memUsage">—</strong><small id="memTotal">等待显卡数据</small><div class="capacity"><i id="usedScale"></i><i></i></div><small id="memLegend"></small></div>
+     <div><b>请求分布</b><strong id="topShare">—</strong><small>请求量最高的日志占比</small><div class="chart-bars" id="reqBars"></div></div>
     </div>
    </section>
    <section>
@@ -939,6 +1377,49 @@ SOFTWARE.
   <datalist id="dl_ple"></datalist>
   <datalist id="dl_profiles"></datalist>
   <datalist id="dl_mtp"></datalist>
+  <dialog id="benchmark" aria-labelledby="benchTitle">
+    <div class="bench-head">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6.4 2.6 1.8-1.8M12 13l3-3"/><circle cx="12" cy="13.5" r="8.5"/></svg><h2 id="benchTitle">基准测速</h2>
+      <span id="benchBadge" hidden></span>
+      <button id="benchClose" title="关闭窗口，后台继续测速" aria-label="关闭测速窗口"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="bench-body">
+      <div id="benchChoice" hidden>
+        <label for="benchProfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>测速配置</label>
+        <select id="benchProfile" aria-describedby="benchTarget"></select>
+      </div>
+      <div id="benchTarget"></div>
+      <div id="benchProgress">
+        <div class="bench-total"><span id="benchPhase"></span><span id="benchEta"></span></div>
+        <progress id="benchBar" max="100" value="0" aria-label="总进度"></progress>
+      </div>
+      <div id="benchShare" hidden>
+        <div class="bench-tools">
+          <div class="bench-segments" role="group" aria-label="卡片样式">
+            <button id="benchStandard" aria-pressed="true">标准卡</button>
+            <button id="benchRank" aria-pressed="false">段位卡</button>
+          </div>
+          <button id="benchSeed" title="换一组随机波浪纹理"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-1.3 4-3m4-6c1-1.7 2-3 4-3h3m-3-3 3 3-3 3"/></svg>换纹理</button>
+        </div>
+        <img id="benchImage" alt="测速分享卡预览">
+        <div class="bench-options">
+          <label><input id="benchGPU" type="checkbox" checked>GPU / 显存</label>
+          <label><input id="benchCPU" type="checkbox">CPU</label>
+          <label><input id="benchRAM" type="checkbox">内存</label>
+          <small id="benchRenderer"></small>
+        </div>
+      </div>
+      <div id="benchRows" role="list" aria-label="四阶段测速明细"></div>
+    </div>
+    <div class="bench-foot">
+      <span id="benchMessage" role="status"></span>
+      <button id="benchPrevious" hidden>返回成绩</button>
+      <button id="benchStop" hidden>停止测速</button>
+      <button id="benchStart" class="primary" disabled>开始测速</button>
+      <button id="benchCopy" hidden title="复制图片到剪贴板">复制图片</button>
+      <button id="benchSave" class="primary" hidden>保存 PNG</button>
+    </div>
+  </dialog>
   <dialog id="conflictDialog" class="conflict-dialog" aria-labelledby="conflictDialogTitle">
     <h1 id="conflictDialogTitle">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
@@ -952,19 +1433,58 @@ SOFTWARE.
       <button id="conflictConfirmBtn" value="force_close" class="btn-danger">关闭桌面版并启动</button>
     </form>
   </dialog>
+  <div id="helpBubble" class="tip-bubble">
+    <span id="tipText" role="tooltip"></span>
+    <button type="button" id="tipMore" aria-controls="helpCard" aria-haspopup="dialog">点击查看说明<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+  </div>
+  <div id="helpCard" popover="manual" role="dialog" aria-labelledby="helpTitle" aria-describedby="helpMeaning helpAdvice">
+    <div class="help-head">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9H9ZM10 22h4M12 18v-6m-2-2 2 2 2-2"/></svg>
+      <h3 id="helpTitle"></h3>
+      <button id="helpClose" type="button" aria-label="关闭说明"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+    </div>
+    <p id="helpMeaning"></p>
+    <div class="help-choice"><strong>怎么选</strong><p id="helpAdvice"></p></div>
+    <details><summary>技术细节<code id="helpFlag"></code></summary><p id="helpTechnical"></p></details>
+  </div>
   <div id="toast" class="toast"></div>
 
   <script type="module">
     const $ = id => document.getElementById(id);
+    // Keep the API token out of browser login detection. Fall back before loading any key.
+    const tokenField = $('p_api_key');
+    if (!CSS.supports('-webkit-text-security', 'disc')) tokenField.type = 'password';
+    for (const event of ['copy','cut','dragstart']) {
+      tokenField.addEventListener(event, e => e.preventDefault());
+    }
+    // Only UI preferences go here. Never persist form values or credentials.
+    const layoutPrefix = 'strata.layout.v1.';
+    function recall(key, fallback = false) {
+      try {
+        const value = JSON.parse(localStorage.getItem(layoutPrefix + key));
+        if (typeof value === typeof fallback) return value;
+      } catch {}
+      return fallback;
+    }
+    function remember(key, value) {
+      try {
+        if (value === null) localStorage.removeItem(layoutPrefix + key);
+        else localStorage.setItem(layoutPrefix + key, JSON.stringify(value));
+      } catch {}
+    }
+
     const apiExpand = $('apiExpand');
     function showEndpoints(open) {
       apiExpand.setAttribute('aria-expanded', String(open));
       $('connectionDetails').hidden = !open;
     }
     
-    showEndpoints(false);
-
-    apiExpand.onclick = () => showEndpoints($('connectionDetails').hidden);
+    showEndpoints(recall('endpoints'));
+    apiExpand.onclick = () => {
+      const open = $('connectionDetails').hidden;
+      showEndpoints(open);
+      remember('endpoints', open);
+    };
 
     const themeToggle = $('themeToggle');
     function updateThemeButton() {
@@ -979,7 +1499,7 @@ SOFTWARE.
       preferredTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       applyTheme();
       updateThemeButton();
-      try { localStorage.setItem('strataLauncher.theme', preferredTheme); } catch {}
+      try { localStorage.setItem(workspaceMode ? 'strata.workspace.theme' : 'strataLauncher.theme', preferredTheme); } catch {}
       persistUiState({ theme: preferredTheme });
     };
     systemTheme.addEventListener('change', updateThemeButton);
@@ -994,7 +1514,20 @@ SOFTWARE.
       $('pageTitle').textContent = '参数定义加载失败：' + err.message;
       throw err;
     });
-    for (const field of fields.filter(f => f.group).sort((a,b) => a.order - b.order)) {
+    // Keep new schema entries in their declared group unless explicitly regrouped here.
+    const tuningGroups = {
+      batch:['batch','batch_groups','batch_max_context','batch_kv_resident','batch_mtp'],
+      sgf:['sgf_preset','sgf_dtype','sgf_gamma','sgf_orbital','sgf_orbital_budget_mib','sgfq','sgfq_budget_mib'],
+      context:['max_context','prefill','vram_reserve_mib','kv_mode','kv','kv_resident','substrate_shm','vram_elastic','kv_grow'],
+      inference:['spec','mtp_q4','spec_min_p','suffix_draft','lookup_chain','lookup_max_t'],
+      cache:['conversation_cache_mib','conversation_cache_slots','conversation_cache_min_free_mib'],
+      io:['ple_io','ple_row_cache','rope_scaling','rope_scale'],
+      experts:['expert_cache','expert_topk','moe_norm_mode','moe_adaptive_topk','moe_global_alpha']
+    };
+    const layout = new Map(Object.entries(tuningGroups).flatMap(([group,keys]) =>
+      keys.map((key,order) => [key,{group,order}])));
+    const rank = field => layout.get(field.key)?.order ?? Infinity;
+    for (const field of fields.filter(f => f.group).sort((a,b) => rank(a)-rank(b) || a.order-b.order)) {
       const {key, label, options, custom, flag, switch: toggle} = field;
       const id = 'p_' + key;
       const wrap = document.createElement('div');
@@ -1031,7 +1564,7 @@ SOFTWARE.
         wrap.append(input);
       }
       if (key === 'sgf_preset') wrap.insertAdjacentHTML('beforeend','<div id="sgfPresetHint" class="field-hint">开启 SGF 后可选择预设</div>');
-      $('group-' + field.group).append(wrap);
+      $('group-' + (layout.get(key)?.group ?? field.group)).append(wrap);
     }
 
     let state = {
@@ -1299,7 +1832,6 @@ SOFTWARE.
     let activeSidebarMenu = null;
     let activeDrag = null;
     let activeKbGrab = null;
-    let suppressFolderToggleSync = false;
 
     function prefersReducedMotion() {
       return matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1439,7 +1971,11 @@ SOFTWARE.
       }
     }
 
+    function folderIsOpen(folder) {
+      return recall('folder.' + folder.id, folder.open !== false);
+    }
     async function toggleFolderOpen(fid, isOpen) {
+      remember('folder.' + fid, isOpen);
       const f = (state.profileLayout?.folders || []).find(x => x.id === fid);
       if (f) f.open = !!isOpen;
       try {
@@ -1486,6 +2022,7 @@ SOFTWARE.
         const res = await api('/api/profile-folders/' + encodeURIComponent(folder.id), { method: 'DELETE' });
         applyProfileLayoutPayload(res);
         renderProfiles();
+        remember('folder.' + folder.id, null);
         toast(`已删除文件夹：${folder.name}（内部配置已移回主列表）`, 'ok');
       } catch (e) {
         toast('删除文件夹失败：' + e.message, 'err');
@@ -1649,7 +2186,7 @@ SOFTWARE.
       if (nextFid) {
         folderMembers[nextFid] = [...(folderMembers[nextFid] || []).filter(x => x !== pid), pid];
         const folder = folderMap.get(nextFid);
-        if (folder && folder.open === false) {
+        if (folder && !folderIsOpen(folder)) {
           await toggleFolderOpen(nextFid, true);
         }
         const fname = folder?.name || nextFid;
@@ -1806,8 +2343,8 @@ SOFTWARE.
       document.addEventListener('pointerdown', onOutside, true);
       document.addEventListener('keydown', onKey, true);
       window.addEventListener('resize', onScrollOrResize);
-      const aside = document.querySelector('aside');
-      aside?.addEventListener('scroll', onScrollOrResize);
+      const list = $('profileList');
+      list.addEventListener('scroll', onScrollOrResize);
 
       activeSidebarMenu = {
         menuEl,
@@ -1817,7 +2354,7 @@ SOFTWARE.
           document.removeEventListener('pointerdown', onOutside, true);
           document.removeEventListener('keydown', onKey, true);
           window.removeEventListener('resize', onScrollOrResize);
-          aside?.removeEventListener('scroll', onScrollOrResize);
+          list.removeEventListener('scroll', onScrollOrResize);
         },
       };
       menuEl.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -2068,20 +2605,19 @@ SOFTWARE.
       ev.preventDefault();
       ev.stopPropagation();
 
-      const aside = document.querySelector('aside');
+      const list = $('profileList');
       const itemRect = itemEl.getBoundingClientRect();
       const drag = {
         kind,
         id,
         itemEl,
         handleEl,
-        aside,
         pointerId: ev.pointerId,
         startX: ev.clientX,
         startY: ev.clientY,
         lastX: ev.clientX,
         lastY: ev.clientY,
-        startScrollTop: aside ? aside.scrollTop : 0,
+        startScrollTop: list.scrollTop,
         itemHeight: itemRect.height || 42,
         target: null,
         rafId: 0,
@@ -2097,7 +2633,7 @@ SOFTWARE.
 
       const updateDragVisual = () => {
         if (drag.ended) return;
-        const scrollDelta = drag.aside ? (drag.aside.scrollTop - drag.startScrollTop) : 0;
+        const scrollDelta = list.scrollTop - drag.startScrollTop;
         const dy = (drag.lastY - drag.startY) + scrollDelta;
         drag.itemEl.style.translate = `0px ${Math.round(dy)}px`;
         drag.target = computePointerDropTarget(drag, drag.lastX, drag.lastY);
@@ -2108,8 +2644,8 @@ SOFTWARE.
         if (drag.ended) return;
         const dt = drag.lastTs ? Math.min(48, ts - drag.lastTs) : 16;
         drag.lastTs = ts;
-        if (drag.aside && drag.aside.scrollHeight > drag.aside.clientHeight) {
-          const ar = drag.aside.getBoundingClientRect();
+        if (list.scrollHeight > list.clientHeight) {
+          const ar = list.getBoundingClientRect();
           const zone = Math.min(Math.max(drag.itemHeight, 36), ar.height / 3);
           let vel = 0;
           if (drag.lastY < ar.top + zone) {
@@ -2120,9 +2656,9 @@ SOFTWARE.
             vel = depth * 0.55;
           }
           if (vel !== 0) {
-            const prev = drag.aside.scrollTop;
-            drag.aside.scrollTop = prev + vel * dt;
-            if (drag.aside.scrollTop !== prev) {
+            const prev = list.scrollTop;
+            list.scrollTop = prev + vel * dt;
+            if (list.scrollTop !== prev) {
               updateDragVisual();
             }
           }
@@ -2183,9 +2719,7 @@ SOFTWARE.
             moveNodeBefore(body, drag.itemEl, null);
           }
           if (!t.folderEl.open) {
-            suppressFolderToggleSync = true;
             t.folderEl.open = true;
-            suppressFolderToggleSync = false;
             autoOpenFolderId = t.folderId;
           }
         } else if (t.container) {
@@ -2456,7 +2990,7 @@ SOFTWARE.
         if (item.dataset.renaming === 'true') return;
         loadProfile(p);
         if (p.id) persistUiState({ last_profile_id: p.id });
-        collapseProfiles();
+        if (compactPanel.matches) collapseProfiles();
       });
 
       item.addEventListener('keydown', ev => {
@@ -2488,7 +3022,7 @@ SOFTWARE.
       details.className = 'profile-folder';
       details.dataset.folderId = folder.id;
       details.dataset.kind = 'folder';
-      details.open = folder.open !== false;
+      details.open = folderIsOpen(folder);
 
       const summary = document.createElement('summary');
       summary.className = 'folder-head';
@@ -2614,23 +3148,63 @@ SOFTWARE.
       });
 
       details.addEventListener('toggle', () => {
-        if (suppressFolderToggleSync) return;
+        if (!details.isConnected || details.open === folderIsOpen(folder)) return;
         toggleFolderOpen(folder.id, details.open);
       });
 
       return details;
     }
 
+    async function refreshProfiles() {
+      const button = $('btnRefreshProfiles');
+      const list = $('profileList');
+      if (button.disabled) return;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      const previous = state.profiles;
+      try {
+        const data = await api('/api/profiles', {cache: 'no-store'});
+        if (previous !== state.profiles || activeDrag || activeKbGrab || list.querySelector('.inline-rename-input')) {
+          return toast('配置列表正在修改，请稍后再刷新');
+        }
+        const folders = data?.profile_layout?.folders;
+        if (!Array.isArray(data?.profiles) || !Array.isArray(folders) || !Array.isArray(data.profile_layout.root_order)) {
+          return toast('刷新失败，已保留原列表', 'err');
+        }
+        const scrollTop = list.scrollTop;
+        const open = new Map([...list.querySelectorAll('.profile-folder')].map(el => [el.dataset.folderId, el.open]));
+        for (const folder of folders) {
+          if (open.has(folder.id)) folder.open = open.get(folder.id);
+        }
+        // 只替换列表，保留当前表单和未保存的改动。
+        const current = previous.find(p => p.id === state.currentId);
+        const latest = data.profiles.find(p => p.id === state.currentId);
+        const removed = state.currentId && !latest;
+        if (removed) state.currentId = null;
+        applyProfileLayoutPayload(data);
+        renderProfiles();
+        list.scrollTop = scrollTop;
+        if (removed) return toast('当前配置已被删除，编辑内容已保留，可另存为新配置');
+        if (current && JSON.stringify(current) !== JSON.stringify(latest)) {
+          return toast('当前配置有更新，重新选择可载入新内容');
+        }
+        toast('配置列表已刷新', 'ok');
+      } catch {
+        toast('刷新配置列表失败，请稍后重试', 'err');
+      } finally {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
+    }
+
     function renderProfiles() {
       const box = $('profileList');
       if (!box) return;
       closeSidebarMenu();
-      suppressFolderToggleSync = true;
       box.innerHTML = '';
       const { folders, folderMap, profileMap, rootOrder, folderMembers } = getStructuredLayout();
       if (!state.profiles.length && !folders.length) {
         box.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">暂无保存的配置，点击上方「+ 新建」创建。</div>';
-        suppressFolderToggleSync = false;
         return;
       }
       for (const tok of rootOrder) {
@@ -2647,7 +3221,6 @@ SOFTWARE.
           box.appendChild(createProfileItemNode(p));
         }
       }
-      suppressFolderToggleSync = false;
     }
 
     $('profileList')?.addEventListener('focusin', ev => {
@@ -2657,6 +3230,46 @@ SOFTWARE.
       if (!item || item.getAnimations?.().some(a => a.playState === 'running')) return;
       item.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
+
+    // Compare effective values so that a preset and its equivalent custom value match.
+    let tuningBaseline;
+    const tuningSections = [...$('tuning').querySelectorAll('section:has(.grid-3)')].map(section => {
+      const controls = fields.filter(f => f.group && section.contains($('p_'+f.key)));
+      section.hidden = !controls.length;
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'restore-group';
+      restore.hidden = true;
+      restore.title = '仅还原本组未保存的改动';
+      restore.onclick = () => {
+        for (const {key, switch:toggle} of controls) {
+          const input = $('p_'+key);
+          if (toggle) input.checked = tuningBaseline[key];
+          else input.value = tuningBaseline[key];
+        }
+        syncPerfControls();
+        syncGmFromForm();
+        updatePreview();
+        section.querySelector('h2').focus({preventScroll:true});
+      };
+      const title = section.querySelector('h2');
+      title.tabIndex = -1;
+      title.append(restore);
+      return {controls, restore};
+    });
+    function markTuningChanges(params) {
+      if (!tuningBaseline) return;
+      for (const {controls, restore} of tuningSections) {
+        let count = 0;
+        for (const {key} of controls) {
+          const changed = params[key] !== tuningBaseline[key];
+          $('p_'+key).closest('.field').classList.toggle('edited',changed);
+          if (changed) count++;
+        }
+        restore.hidden = !count;
+        if (count) restore.textContent = '还原本组 · '+count;
+      }
+    }
 
     function loadProfile(p) {
       state.currentId = p.id || null;
@@ -2677,14 +3290,9 @@ SOFTWARE.
       $('p_ngram_mmap').value = params.ngram_mmap || state.defaultNgramMmap || DEFAULT_NGRAM_MMAP;
       $('extraArgs').value = p.extra_args || '';
       $('envText').value = p.env_text || '';
-      if (p.folder_id) {
-        const folder = (state.profileLayout?.folders || []).find(f => f.id === p.folder_id);
-        if (folder && folder.open === false) {
-          folder.open = true;
-          toggleFolderOpen(folder.id, true);
-        }
-      }
+      editors.forEach(updateEditorLines);
       syncPerfControls();
+      tuningBaseline = readForm().params;
       renderProfiles();
       renderAssetSelects();
       syncPathTitles();
@@ -2692,7 +3300,7 @@ SOFTWARE.
     }
 
     function syncPathTitles() {
-      document.querySelectorAll('input[type=text]').forEach(el => {
+      document.querySelectorAll('input[type=text]:not(#p_api_key)').forEach(el => {
         el.title = el.value || '';
       });
       const sel = $('engineSelect');
@@ -2731,11 +3339,74 @@ SOFTWARE.
       return text.replace(/(--api-key[= ]+|Bearer +)("[^"]*"|'[^']*'|\S+)/gi, '$1********');
     }
 
+    const editors = [...document.querySelectorAll('#expert textarea')];
+    function updateEditorLines(input) {
+      const lines=input.value.split('\n').length;
+      const gutter=input.previousElementSibling;
+      if (+gutter.dataset.lines===lines) return;
+      gutter.dataset.lines=lines;
+      gutter.textContent=Array.from({length:lines},(_,i)=>i+1).join('\n');
+      gutter.scrollTop=input.scrollTop;
+      $(input.id+'Count').textContent=lines+' 行';
+    }
+    for (const input of editors) {
+      const editor=input.closest('.editor');
+      const expand=editor.querySelector('button');
+      input.addEventListener('input',()=>updateEditorLines(input));
+      input.addEventListener('scroll',()=>input.previousElementSibling.scrollTop=input.scrollTop);
+      const editorKey = 'large.' + input.id;
+      function setExpanded(large) {
+        editor.classList.toggle('large', large);
+        expand.setAttribute('aria-pressed',String(large));
+        expand.title=large?'恢复编辑区':'放大编辑区';
+      }
+      setExpanded(recall(editorKey));
+      expand.onclick=()=>{
+        const large = !editor.classList.contains('large');
+        setExpanded(large);
+        remember(editorKey, large);
+        input.focus({preventScroll:true});
+        editor.scrollIntoView({block:'nearest'});
+      };
+      input.onkeydown=e=>{if(e.key==='Escape' && editor.classList.contains('large'))expand.click()};
+      updateEditorLines(input);
+    }
     const previewPanel = document.querySelector('.command-preview');
+    let visionTarget, visionRevision = 0;
+    async function checkVision({vision, native}, force = false) {
+      const target = vision ? native : null;
+      if (!force && target === visionTarget) return;
+      visionTarget = target;
+      const revision = ++visionRevision;
+      const show = (state, message) => {
+        const box = $('visionStatus');
+        box.dataset.state = state;
+        box.textContent = message;
+        if (state === 'missing' || state === 'unknown') {
+          const retry = document.createElement('button');
+          retry.type = 'button';
+          retry.textContent = '重新检查';
+          retry.onclick = () => checkVision(readForm().params, true);
+          box.append(retry);
+        }
+      };
+      if (!vision) return show('off', '视觉识别已关闭，启动后无法读取图片');
+      if (!native) return show('missing', '请先在基础设置中选择主模型');
+      show('checking', '正在检查视觉文件…');
+      const result = await api('/api/preview', {method:'POST',
+        body:JSON.stringify({check_vision:true, params:{vision, native}})
+      }).catch(() => ({}));
+      if (revision !== visionRevision) return;
+      if (result.ready) show('ready', '视觉文件已就绪 · 更改后需重启模型');
+      else if (result.message) show('missing', result.message);
+      else show('unknown', '后台未能确认视觉文件，请检查编码器和 mmproj 权重');
+    }
     let previewTimer, previewRevision = 0;
     previewPanel.ontoggle = updatePreview;
     function updatePreview() {
       const f = readForm();
+      checkVision(f.params);
+      markTuningChanges(f.params);
       renderApiPanel();
       const revision = ++previewRevision;
       if (!previewPanel.open) return;
@@ -2784,7 +3455,9 @@ SOFTWARE.
 
       if (st.running && st.api_ready) {
         badge.className = 'api-phase ready';
-        badge.textContent = `API 已就绪 · :${activePort}`;
+        const images = st.health?.images;
+        const mode = images === true ? ' · 支持图片' : images === false ? ' · 仅文本' : '';
+        badge.textContent = `API 已就绪${mode} · :${activePort}`;
         const modelLabel = st.health?.model ? `模型 ${st.health.model}` : (st.profile_name || '已加载');
         const compatText = compatPort ? ` · 兼听 :${compatPort}` : '';
         meta.textContent = `${modelLabel}${compatText}`;
@@ -2907,7 +3580,429 @@ SOFTWARE.
       return data;
     }
 
-    function openConflictDialog(precheck) {
+    // Fixed 2× drawing grid, system fonts and seeded curves only.
+    function benchmarkCanvas(report, options) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2400; canvas.height = 1260;
+      const g = canvas.getContext('2d');
+      g.scale(2, 2);
+      const ink='#221E1F', secondary='#6F6F6F', green='#0C8A60', mint='#10B981', edge='#DEE5EE';
+      const rank = options.style === 'rank';
+      function label(value,x,y,size,weight=500,color=ink,maxWidth=1080,align='left') {
+        g.font = weight+' '+size+'px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+        g.textAlign=align; g.fillStyle=color; g.fillText(value,x,y,maxWidth);
+      }
+      function box(x,y,w,h,r,fill,stroke) {
+        g.beginPath(); g.roundRect(x,y,w,h,r);
+        g.fillStyle=fill; g.fill();
+        if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke()}
+      }
+      function tag(value,x,y) {
+        g.font='bold 17px "Segoe UI"';
+        const width=Math.min(200,g.measureText(value).width+30);
+        box(x,y,width,34,17,'#DCF7ED');
+        label(value,x+width/2,y+23,17,700,green,width-22,'center');
+      }
+      g.fillStyle='#F9FAFB';g.fillRect(0,0,1200,630);
+      let seed=options.seed;
+      const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      const phase=random()*6,amplitude=36+random()*62;
+      g.save(); g.globalAlpha=.13; g.lineWidth=1.3; g.strokeStyle='#667488';
+      for(let i=-9;i<63;i++) {
+        g.beginPath();
+        for(let x=0;x<=1200;x+=5) {
+          const wave=amplitude*Math.sin(x/174+phase+i*.04)+32*Math.cos(x/102+i*.061);
+          g.lineTo(x,i*13+wave);
+        }
+        g.stroke();
+      }
+      g.restore();
+      const hardware=[options.show_gpu && [report.gpu,report.memory].filter(Boolean).join(' · '),
+        options.show_cpu && report.cpu, options.show_ram && report.ram && report.ram+' RAM'].filter(Boolean);
+      const date=new Date(report.at).toISOString().slice(0,10);
+      const best=report.top_writing_tps;
+      const rows=Object.values(report.rows);
+      const top=rows.find(r=>r.kind==='write' && r.tps===best);
+      const names={conv:'Conversation',struct:'Structured JSON',prose:'Prose',prefill:'Prefill'};
+      const speed=r=>(r.est?'≈ ':'')+(r.kind==='read'?r.tps.toLocaleString('en-US'):r.tps.toFixed(1));
+      box(54,42,46,46,12,'#2563EB');
+      g.strokeStyle='white';g.lineWidth=2.6;g.lineJoin=g.lineCap='round';
+      g.beginPath();g.moveTo(63,60);g.lineTo(77,53);g.lineTo(91,60);g.lineTo(77,67);g.closePath();
+      for(const y of [66,72]){g.moveTo(63,y);g.lineTo(77,y+7);g.lineTo(91,y)}
+      g.stroke();
+      label('Strata',114,76,33,750);
+      label([report.build,date].filter(Boolean).join('   /   '),1146,71,18,600,secondary,430,'right');
+      if(rank){
+        // Seven tiers share the same medal, with one filled marker per tier.
+        const cx=125,cy=193;
+        g.beginPath();
+        for(let i=0;i<6;i++){
+          const a=i*Math.PI/3-Math.PI/2;
+          g.lineTo(cx+64*Math.cos(a),cy+64*Math.sin(a));
+        }
+        g.closePath();g.fillStyle=green;g.fill();
+        label(String(report.rank.level).padStart(2,'0'),cx,cy+15,44,800,'white',90,'center');
+        for(let i=0;i<7;i++)box(217+i*34,185,26,8,4,i<report.rank.level?mint:edge);
+        label('WRITING RANK',217,166,19,700,green);
+        label(report.rank.name.toUpperCase(),55,327,61,850,ink,520);
+        label(report.rank.flavor,57,371,26,500,secondary,505);
+        label(speed(top),52,497,106,800,green,379);
+        label('tok/s',450,496,33,700,green);
+        label('Peak writing speed  ·  '+names[top.id],58,543,21,600,secondary,500);
+        box(606,114,540,470,25,'white',edge);
+        label(report.model,639,173,31,740,ink,476);
+        if(report.quant)tag(report.quant,639,193);
+      } else {
+        label(report.model,54,157,41,760,ink,820);
+        if(report.quant)tag(report.quant,930,126);
+      }
+      ['conv','struct','prose','prefill'].forEach((id,i)=>{
+        const row=report.rows[id], highlight=top.id===id;
+        const name=names[id]+(id==='prefill'?' ('+(row.shortened?(row.n/1000).toFixed(1):'16')+'K)':'');
+        if(rank){
+          const y=272+i*61;
+          box(639,y-32,474,1,0,edge);
+          label(name,639,y+5,21,600,highlight?green:secondary,225);
+          label(speed(row)+' tok/s',1113,y+5,24,730,highlight?green:ink,235,'right');
+        }else{
+          const x=54+(i%2)*555,y=192+Math.floor(i/2)*168;
+          box(x,y,537,150,18,'#FFFFFF',highlight?mint:edge);
+          label(name,x+27,y+44,22,600,secondary);
+          if(highlight)tag('TOP SPEED',x+371,y+18);
+          label(speed(row),x+24,y+119,61,760,highlight?green:ink,371);
+          label('tok/s',x+505,y+113,25,600,secondary,92,'right');
+        }
+      });
+      if (rank) {
+        label(hardware[0]||'',638,526,18,600,secondary,475);
+        label(hardware.slice(1).join('   ·   '),638,553,17,500,secondary,475);
+      } else {
+        label(hardware.join('   ·   '),55,574,21,600,secondary,1090);
+      }
+      return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error()),'image/png'));
+    }
+
+    // Only benchmarking owns this dialog. Closing it detaches the poller, never the task.
+    {
+      const dialog=$('benchmark'), start=$('benchStart'), stop=$('benchStop'), image=$('benchImage');
+      const save=$('benchSave'), copy=$('benchCopy'), message=$('benchMessage');
+      const picker=$('benchProfile'), choice=$('benchChoice'), previous=$('benchPrevious');
+      const labels={conv:'对话生成',struct:'结构化 JSON',prose:'长文写作',prefill:'长上下文预填充'};
+      const post=(path,body={})=>api('/api/benchmark/'+path,{method:'POST',body:JSON.stringify(body)});
+      const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+      let timer, session=0, revision=0, job, report, style='standard', seed=randomSeed();
+      let lastResult, canLaunch=false, selection='current', engineInfo;
+      function safeName(value){
+        const name=String(value||'').split(/[?#]/)[0].split(/[\\/]/).pop().replace(/\.gguf$/i,'').trim();
+        if(/bearer |sk-|--|api[_-]?key|[=:@%]/i.test(name))return '';
+        for(const key of [state.apiKey,state.status?.api_key,state.defaultApiKey]){
+          if(key && key!=='none' && name.includes(key))return '';
+        }
+        return name;
+      }
+      function selectedConfig(){
+        if(picker.value==='current')return readForm();
+        if(picker.value==='running')return null;
+        return state.profiles.find(p=>'saved:'+p.id===picker.value);
+      }
+      function fillChoices(){
+        const form=readForm(),layout=getStructuredLayout();
+        const currentName=safeName(form.name);
+        picker.replaceChildren(new Option('当前配置'+(currentName?' · '+currentName:''),'current'));
+        if(engineInfo || state.status?.api_ready)picker.add(new Option('运行中的模型 · 直接测速','running'));
+        function group(title,ids){
+          if(!ids.length)return;
+          const list=document.createElement('optgroup');
+          list.label=title;
+          for(const id of ids){
+            const p=layout.profileMap.get(id);
+            if(p)list.append(new Option(safeName(p.name)||'未命名配置','saved:'+id));
+          }
+          picker.append(list);
+        }
+        for(const token of layout.rootOrder){
+          if(!token.startsWith('folder:'))continue;
+          const folder=layout.folderMap.get(token.slice(7));
+          group(safeName(folder.name)||'文件夹',layout.folderMembers[folder.id]);
+        }
+        group('已保存配置',layout.rootOrder.filter(s=>s.startsWith('profile:')).map(s=>s.slice(8)));
+        picker.value=selection;
+        if(!picker.value)picker.value='current';
+        if(!form.exe && picker.value==='current' && engineInfo)picker.value='running';
+        picker.disabled=false;
+        choice.hidden=false;
+      }
+      function selectedGroup(){
+        return picker.selectedOptions[0]?.closest('optgroup')?.label||'';
+      }
+      function showChoice(){
+        selection=picker.value;
+        const p=selectedConfig(), running=selection==='running';
+        const params=p?.params||{};
+        const model=running?engineInfo?.model:safeName(params.pack)||safeName(params.native);
+        const ctx=Number(running?engineInfo?.ctx:params.max_context);
+        const summary=[selectedGroup(),model|| (running?'运行中的模型':'按配置加载模型'),
+          ctx>0?'上下文 '+ctx.toLocaleString()+' tokens':'',!running&&p?.port?'端口 '+p.port:''];
+        $('benchTarget').textContent=summary.filter(Boolean).join('  ·  ');
+        $('benchPhase').textContent=canLaunch?'准备测速  ·  4 个阶段':'等待后台更新';
+        start.textContent=running?'开始测速':'确认并测速';
+        start.disabled=!canLaunch || (!running && !p?.exe);
+        if(!canLaunch)note('当前后台尚未接入配置测速，更新后台后可运行。',true);
+        else if(start.disabled)note('请先选择引擎或切换到已保存的配置。',true);
+        else if(running)note('直接测试运行中的模型，不应用表单修改。');
+        else note(selection==='current'?'包含未保存的修改。确认后自动加载并测速，不覆盖已保存配置。':'确认后自动加载所选配置并测速，当前表单保持不变。');
+      }
+      picker.onchange=showChoice;
+      let blob, downloadName, link, painting=false;
+      function note(text='',error=false) {
+        message.textContent=text;
+        message.dataset.error=String(error);
+      }
+      function fail(e) {
+        note(e.status===404?'当前后台尚未接入测速，请在更新后台后使用。':
+          e.status===409?e.message:'暂时无法连接测速服务，请重新打开窗口。',true);
+      }
+      function resetImage(){
+        revision++;
+        copy.disabled=save.disabled=true;
+        blob=null; image.removeAttribute('src');
+        if(link) URL.revokeObjectURL(link);
+        link=null;
+      }
+      function options(){
+        return {style,seed,show_gpu:$('benchGPU').checked,show_cpu:$('benchCPU').checked,show_ram:$('benchRAM').checked};
+      }
+      async function paint(){
+        if(!report || !dialog.open || painting)return;
+        painting=true;
+        const current=revision, data={...report}, prefs=options();
+        if(!prefs.show_gpu){delete data.gpu;delete data.memory}
+        if(!prefs.show_cpu)delete data.cpu;
+        if(!prefs.show_ram)delete data.ram;
+        try{
+          let response;
+          try { response=await post('card',{report:data,...prefs}); }
+          catch(e){ if(e.status===409)throw e; response={fallback:'canvas'}; }
+          if(current!==revision)return;
+          let result;
+          if(response.ok){
+            const binary=atob(response.data_base64);
+            result=new Blob([Uint8Array.from(binary,c=>c.charCodeAt(0))],{type:'image/png'});
+          } else result=await benchmarkCanvas(data,prefs);
+          if(current!==revision)return;
+          downloadName=response.filename || 'Strata-Benchmark-'+data.model+'-'+new Date(data.at).toISOString().slice(0,10)+'.png';
+          link=URL.createObjectURL(result);
+          image.src=link;
+          await image.decode();
+          if(current!==revision)return;
+          if(image.naturalWidth!==2400 || image.naturalHeight!==1260)throw new Error();
+          blob=result;
+          $('benchRenderer').textContent='2400 × 1260  ·  '+(response.ok?'Strata Cards':'Canvas');
+          copy.disabled=save.disabled=false;
+        }catch(e){
+          if(current===revision){
+            $('benchRenderer').textContent='生成失败';
+            note(e.status===409?e.message:'卡片生成失败，请点击换纹理重试。',true);
+          }
+        }finally{
+          painting=false;
+          if(current!==revision && report && dialog.open)paint();
+        }
+      }
+      function refreshCard(){
+        resetImage();
+        note();
+        $('benchRenderer').textContent='正在生成…';
+        $('benchRank').setAttribute('aria-pressed',style==='rank');
+        $('benchStandard').setAttribute('aria-pressed',style==='standard');
+        paint();
+      }
+      $('benchRank').onclick=()=>{style='rank';refreshCard()};
+      $('benchStandard').onclick=()=>{style='standard';refreshCard()};
+      $('benchSeed').onclick=()=>{seed=randomSeed();refreshCard()};
+      for(const id of ['benchGPU','benchCPU','benchRAM'])$(id).onchange=refreshCard;
+      save.onclick=()=>{
+        if(!blob)return;
+        const a=document.createElement('a');
+        a.href=link; a.download=downloadName; a.click();
+      };
+      copy.onclick=async()=>{
+        if(!blob)return;
+        try{
+          await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+          note('图片已复制');
+        }catch{note('当前页面无法写入剪贴板，请保存 PNG。',true)}
+      };
+      function drawStatus(data) {
+        const running=data.state==='running', ready=data.state==='done';
+        if(data.can_launch!==undefined)canLaunch=data.can_launch;
+        choice.hidden=running||ready;
+        previous.hidden=true;
+        if(ready)lastResult=data;
+        job=data.job_id;
+        report=ready?data.report:null;
+        dialog.classList.toggle('has-report',ready);
+        const info=data.target;
+        const target=$('benchTarget');
+        target.hidden=ready;
+        target.textContent=data.loading?'正在加载模型…':info?info.model:'引擎未就绪';
+        if(info){
+          const detail=document.createElement('small');
+          detail.textContent=[info.quant,info.build,info.ctx?'上下文 '+info.ctx.toLocaleString()+' tokens':'上下文未知'].filter(Boolean).join('  ·  ');
+          target.append(detail);
+        }
+        for(const el of [$('benchBadge'),$('benchShare'),save,copy])el.hidden=!ready;
+        $('benchProgress').hidden=ready;
+        stop.hidden=!running; stop.disabled=false;
+        start.hidden=running; start.disabled=data.state==='idle'&&!info;
+        start.classList.toggle('primary',!ready);
+        start.textContent=ready?'重新测速':data.state==='idle'?'开始测速':'重新开始';
+        $('benchBar').value=data.percent;
+        $('benchPhase').textContent=running?'测速中  ·  '+data.percent+'%':
+          data.state==='stopped'?'已停止':data.state==='error'?'测速中断':'准备就绪  ·  4 个阶段';
+        if(data.loading)$('benchPhase').textContent='等待 API 就绪后自动开始';
+        $('benchBar').classList.toggle('bench-loading',!!data.loading);
+        $('benchEta').textContent=running&&!data.loading?(data.percent===100?'正在整理结果':'预计还需 '+Math.ceil(data.eta_ms/1000)+' 秒'):'';
+        const rows=data.stages.map((r,i)=>{
+          const line=document.createElement('div');
+          line.className='bench-row'; line.dataset.state=r.state;line.setAttribute('role','listitem');
+          const done=r.state==='done',live=r.state==='running';
+          const mark=document.createElement('span'), title=document.createElement('div'), metric=document.createElement('div');
+          mark.textContent=done?'✓':i+1;
+          title.textContent=labels[r.id];
+          const meta=document.createElement('small'), value=document.createElement('strong'), detail=document.createElement('small');
+          meta.textContent=done?r.n.toLocaleString()+' tokens'+(r.shortened?' · 已缩短':''):
+            r.kind==='read'?(r.shortened || (info?.ctx>0&&info.ctx<18000)?'适配当前上下文':'约 16K tokens'):'最多 '+r.max_tokens.toLocaleString()+' tokens';
+          title.append(meta);
+          if(done){
+            value.textContent=(r.est?'≈ ':'')+(r.kind==='read'?r.tps.toLocaleString():r.tps.toFixed(1))+' tok/s';
+            detail.textContent=[r.est?'估算':'',r.draft_n?'接受率 '+Math.round(100*r.draft_accepted/r.draft_n)+'%':''].filter(Boolean).join(' · ');
+          }else if(live){
+            value.textContent=r.live_tps?'≈ '+r.live_tps.toFixed(1)+' tok/s':'等待首个 token';
+            detail.textContent=r.tokens+' tokens · '+r.pct+'%';
+          }else{
+            detail.textContent=({waiting:'等待中',stopped:'已停止',error:'失败'})[r.state];
+          }
+          metric.append(value,detail);
+          line.append(mark,title,metric);
+          return line;
+        });
+        $('benchRows').replaceChildren(...rows);
+        if(ready){
+          $('benchBadge').textContent=report.rank.name+' · '+report.top_writing_tps.toFixed(1)+' tok/s';
+          dialog.querySelector('.bench-body').scrollTop=0;
+          refreshCard();
+        }else if(running)note(data.loading?'停止测速只取消等待，模型会继续加载。':'关闭窗口后将继续测速。');
+        else {
+          if(data.state==='idle')engineInfo=info;
+          fillChoices();
+          showChoice();
+          if(data.state==='error')note(data.error,true);
+          if(data.state==='stopped')note('已停止测速，引擎保持运行。');
+        }
+      }
+      async function poll(id){
+        if(id!==session||!dialog.open)return;
+        try{
+          const data=await api('/api/benchmark/status');
+          if(id!==session)return;
+          drawStatus(data);
+          if(data.state==='running')timer=setTimeout(()=>poll(id),data.loading?900:450);
+        }catch(e){
+          if(id!==session)return;
+          if(e.status===404){
+            drawStatus({state:'idle',percent:0,stages:Object.keys(labels).map((key,i)=>({
+              id:key,state:'waiting',kind:i===3?'read':'write',max_tokens:[1200,2048,1200,32][i]
+            }))});
+            $('benchPhase').textContent='等待后台更新';
+          } else $('benchTarget').textContent='测速服务暂不可用';
+          fail(e);
+        }
+      }
+      previous.onclick=()=>{if(lastResult)drawStatus(lastResult)};
+      start.onclick=async()=>{
+        if(report){
+          resetImage();
+          drawStatus({state:'idle',target:engineInfo,percent:0,stages:lastResult.stages.map(r=>({...r,state:'waiting',shortened:false}))});
+          previous.hidden=false;
+          picker.focus();
+          return;
+        }
+        if(!canLaunch)return;
+        const p=selectedConfig();
+        const request=selection==='current'?{source:'current',profile:p}:
+          selection==='running'?{source:'running'}:{source:'saved',profile_id:p.id};
+        const label=[selectedGroup(),picker.selectedOptions[0].textContent].filter(Boolean).join(' › ');
+        start.disabled=picker.disabled=previous.disabled=true;
+        clearTimeout(timer);
+        const id=++session;
+        note('正在检查配置和端口占用…');
+        try{
+          try{
+            await post('start',request);
+          }catch(e){
+            if(id!==session)return;
+            if(!e.data?.confirmation_id)throw e;
+            const answer=await openConflictDialog(e.data,label);
+            if(id!==session)return;
+            if(answer!=='force_close'){
+              note('已取消，当前模型保持运行。');
+              return;
+            }
+            note('正在切换到所选配置…');
+            await post('start',{...request,confirmation_id:e.data.confirmation_id});
+          }
+          if(id!==session)return;
+          report=lastResult=engineInfo=null;
+          resetImage();
+          previous.hidden=choice.hidden=true;
+          dialog.querySelector('.bench-body').scrollTop=0;
+          refreshLogs();
+          poll(id);
+        }catch(e){
+          if(id===session){
+            if(e.data?.confirmation_id)note('占用情况已变化，请重新确认。',true);
+            else fail(e);
+          }
+        }finally{
+          if(id===session){
+            picker.disabled=previous.disabled=false;
+            if(!choice.hidden)start.disabled=false;
+          }
+        }
+      };
+      stop.onclick=async()=>{
+        stop.disabled=true;
+        clearTimeout(timer);
+        const id=++session;
+        try{
+          const state=await post('stop',{job_id:job});
+          if(id===session)drawStatus(state);
+        }catch(e){if(id===session){stop.disabled=false;fail(e)}}
+      };
+      $('benchDashboard').onclick=$('benchOpen').onclick=()=>{
+        report=lastResult=job=engineInfo=null;
+        canLaunch=false;choice.hidden=previous.hidden=true;
+        previous.disabled=false;
+        dialog.classList.remove('has-report');
+        for(const el of [$('benchShare'),$('benchProgress'),$('benchBadge'),save,copy,stop])el.hidden=true;
+        $('benchRows').replaceChildren();
+        $('benchTarget').hidden=false;
+        $('benchTarget').textContent='正在连接测速服务…';
+        start.hidden=false;start.disabled=true;
+        note();
+        dialog.showModal();
+        dialog.querySelector('.bench-body').scrollTop=0;
+        poll(++session);
+      };
+      $('benchClose').onclick=()=>dialog.close();
+      dialog.onclose=()=>{
+        ++session; clearTimeout(timer);
+        report=null; resetImage();
+      };
+    }
+
+    function openConflictDialog(precheck, benchmarkLabel) {
       const dialog = $('conflictDialog');
       const list = $('conflictList');
       const heading = $('conflictDialogHeadingText');
@@ -2930,6 +4025,16 @@ SOFTWARE.
       }
       if (confirmBtn) {
         confirmBtn.textContent = hasDesktop ? '关闭桌面版并启动' : '关闭冲突进程并启动';
+      }
+      dialog.querySelector('.conflict-note').hidden=Boolean(benchmarkLabel);
+      if (benchmarkLabel) {
+        heading.textContent='关闭当前模型并切换配置？';
+        lead.textContent=hasDesktop
+          ? '将关闭正在运行的 Strata 桌面版及相关模型。现有推理请求会中断，测速结束后保留新模型。'
+          : '切换会中断当前推理请求。新模型就绪后自动测速，结束后保持运行。';
+        confirmBtn.textContent=hasDesktop?'关闭桌面版并测速':'关闭模型并测速';
+        const count=precheck.engine_count;
+        items.push({title:benchmarkLabel,detail:(count>1?'将关闭 '+count+' 个引擎进程 · ':'')+'目标端口 '+portNum+' · 取消将保留当前运行状态'});
       }
       if (!items.length) {
         const li = document.createElement('li');
@@ -2980,6 +4085,8 @@ SOFTWARE.
         const res = await api(f.id ? '/api/profiles/' + encodeURIComponent(f.id) : '/api/profiles', { method: f.id ? 'PUT' : 'POST', body: JSON.stringify(f) });
         applyProfileLayoutPayload(res);
         state.currentId = res.profile.id;
+        tuningBaseline = f.params;
+        markTuningChanges(readForm().params);
         renderProfiles();
         toast(`已保存配置：${res.profile.name}`, 'ok');
       } catch (e) {
@@ -3155,40 +4262,199 @@ SOFTWARE.
       envText: '启动引擎前注入的环境变量（每行 KEY=VALUE），如 STRATA_MTP_Q4=1、STRATA_MTP_Q4_EXPERTS=q5_0。',
     };
 
-    function attachHelpTips() {
+    // Short guidance for the settings page. New schema fields can use their tip directly.
+    const helpGuides = {
+      engineSelect: ['选择用哪个程序来运行模型。不同版本能用的加速功能可能不同。', '先用这份配置原来配套的版本。换版本后如果提示参数不支持，可以先切回来。'],
+      exePath: ['告诉启动器从哪里找到引擎程序。', '从上面的列表选好引擎后通常不用改。只有自己的版本没被扫到时，才手动指定程序文件。'],
+      libDirs: ['引擎运行时还需要一些配套文件，这里告诉它去哪些文件夹找。', '能正常启动就保持原样。提示缺少 DLL 时，填入对应文件夹，每行一个。'],
+      native: ['这是实际负责理解问题、生成回答的主模型。', '显存或内存吃紧时先试较小的量化版本。换模型后，检查模型包和辅助文件是否配套。'],
+      pack: ['这里放着模型拆分文字、定位权重所需的文件。选错了，模型可能无法启动或读错文字。', '优先使用自动匹配的目录。手动选时，确认和主模型是同一版本。'],
+      native_dense_gguf: ['指定模型里每次回答都要用到的那部分权重从哪里读。', '通常选和主模型相同的文件。只有模型发布者单独提供了这部分权重才需要换。'],
+      ple_gguf: ['模型会查这份额外的表，补充当前文字对应的信息。', '让启动器自动匹配。换了主模型后，别沿用其他版本的查表文件。'],
+      expert_profile: ['记录模型里哪些计算模块用得最多，帮助引擎优先把它们放在显存里。', '选择和当前模型配套的统计文件。用错文件可能让引擎频繁搬运数据。'],
+      mtp_path: ['这里存放帮主模型预写答案的小模型文件。', '开启 MTP 草稿头时，选主模型配套的 mtp-rt 目录。没有配套文件就先关闭 MTP。'],
+      port: ['其他应用通过这个端口给模型发请求。它和打开启动器网页用的端口是分开的。', '已有客户端能连上就不用改。改了端口，DSH 等客户端地址里的端口也要一起改。'],
+      api_key: ['它相当于调用模型的密码。其他设备请求模型时也要带上同一把密钥。', '跨设备使用时建议保留密钥。清空后，能连到这个服务的设备都可以直接调用。'],
+      compat_share_port: ['让还在用 47832 端口的应用，也能把请求发到当前模型。', '旧客户端还在用这个端口时打开。所有设备都已改用当前 API 端口，就可以关掉。'],
+      extraArgs: ['把界面里没有的启动选项直接交给引擎。', '只填当前版本明确支持的选项。表单里已经设置过的参数不要再写一遍。'],
+      envText: ['给这次启动的引擎单独传一些运行设置。', '一般留空。按引擎说明填写时，每行写一组名称和值，用等号连接。'],
+      mtp_enabled: ['先让小模型猜接下来要写的几个字，再由主模型一起检查。猜得准，回答就能出得更快。', '有配套草稿头、显存也够时可以打开。如果开了反而更慢，先把投机步数调低再比较。'],
+      vision: ['让模型看懂你发来的截图、照片和图表。比如给 DSH 发一张报错截图，模型就能读图排查。', '需要发图就打开。确认视觉文件已就绪，再重启模型。等 API 显示「支持图片」后再发图。'],
+      ngram_enabled: ['把以前常出现的文字片段拿来猜下一段。新对话里反复写相似的命令或代码时，也能用上。', '经常补全代码或命令时值得试。需要配套的语料表和支持它的引擎，日常闲聊可以关掉。'],
+      ngram_update: ['语料表猜对的片段以后会更常用，猜错的会逐渐少用。主模型的权重不会改变。', '开了跨会话 N-gram 后，想让它跟着使用习惯调整就打开。想固定语料表做对比测试就关掉。'],
+      ngram_mmap: ['这是跨会话补全文字用的语料表文件。刷新会根据本机的会话和代码重新整理内容。', '一般用默认路径。只有在可信环境里才刷新，并确认选择的是语料表文件。'],
+      max_context: ['一次对话能放下多少内容，包括聊天记录、你贴的文件和模型要写的回答。', '短对话不用开到最大。经常读长文档时再调高，记得给回答留空间。上限越高，可能需要的内存越多。'],
+      prefill: ['模型回答前要先读完你发的内容。这个数决定它一次读多少，主要影响你等第一段回答的时间。', '经常贴长代码、显存又够，可以试着调大。读长文时显存不足，就调小一档。'],
+      vram_reserve_mib: ['给桌面、浏览器和其他程序留出一些显存，避免模型把显存用光。', '模型运行时桌面发卡，可以多留一点。留得越多，模型能用来缓存数据的显存就越少。'],
+      kv_mode: ['决定模型怎么保存已经读过的内容，影响长对话的显存占用和回看前文的方式。', '日常聊天先用 elastic。要在固定显存下处理很长的内容，可以试 SGF，并检查它能否找回关键细节。'],
+      kv: ['把模型读过的内容存得更精细，或者压得更小。它影响的是对话缓存。', '想兼顾显存和效果，可以先试 int8。需要对比更高精度时再试 fp16，它会占更多显存。'],
+      kv_resident: ['决定有多少已经读过的内容一直留在显卡上，方便模型快速回看。', '长对话越来越慢、显存还有余量时可以调高。显存紧张就调低，注意选项里的 0 表示全部放显存。'],
+      substrate_shm: ['让引擎复用已经放在内存里的模型数据，减少每次启动都要从硬盘重读的时间。', '一般选自动。有可用数据就复用，没有就从硬盘读。只有确定已经准备好时才选强制使用。'],
+      vram_elastic: ['让引擎按每次请求的需要调整显存里缓存的计算模块数量。', '请求长短差很多时可以试。它和动态 KV 增长不能同时用，先选一种测试。'],
+      kv_grow: ['让对话缓存随着聊天变长再申请显存，减少开头一次占用的空间。', '只在支持该功能的单卡配置上使用。先关闭并发、SGF 和弹性显存，再按技术细节检查其余条件。'],
+      ple_io: ['决定引擎如何从硬盘读取查表数据，主要影响系统内存和磁盘读取。', '稳定运行就保持默认。如果查表时系统缓存占用波动很大，可在支持的引擎上试 direct。'],
+      ple_row_cache: ['把常查的数据放在电脑内存里，下次再用就少读一次硬盘。', '内存充足、硬盘读取频繁时可以调高。其他应用开始吃紧就调低。这里按行数填写。'],
+      rope_scaling: ['模型阅读超长文章时，需要分清不同段落的位置。这里选择它处理超长内容的方法。', '正常长度保持默认。超过模型原本支持的长度时，按模型说明选择算法，并配合缩放倍率使用。'],
+      rope_scale: ['配合位置缩放算法，告诉模型要把原来的阅读范围延长到多少倍。', '按模型说明设置。倍率过高可能让模型更容易弄混前后文，先用实际长文检查效果。'],
+      spec: ['小模型每轮先猜多少步，再交给主模型检查。猜得多有机会更快，猜错得多也会浪费时间。', '可以先试 2 或 3 步，再用同一段任务比较速度。经常猜错就少猜几步。'],
+      mtp_q4: ['把负责预写答案的部分数据压得更小，减少搬运数据的开销。最终仍由主模型检查。', '先打开 MTP 草稿头。想再提速时，用同样的任务对比开启前后的速度和猜中率。'],
+      spec_min_p: ['小模型每猜一步都会估计自己有多大把握。低于这个门槛，它就停下来让主模型检查。', '经常白猜就调高一点。总是只猜一两步、又经常猜对，可以调低一点。需要先开启 MTP。'],
+      suffix_draft: ['在上文里找和当前结尾一样的片段，用它后面的文字预测下文。', '重复代码多时可以试。数值越大，要求连续相同的内容越长，匹配机会越少。填 0 关闭。'],
+      lookup_chain: ['小模型写完草稿后，再从前文里找能接在后面的内容，一起交给主模型检查。', '重复段落多时可以试着加一两步。需要先打开 MTP，并把投机步数设为至少 2。'],
+      lookup_max_t: ['限制每轮交给主模型一起检查的预测内容有多长。', '长片段经常猜对时再调高。开得太大可能多占显存，填 0 关闭扩展检查。'],
+      batch: ['决定模型最多能同时处理几路请求。比如两个应用同时提问，能否一起开始回答就和它有关。', '只有一个请求时保持默认。多个应用经常排队，可以从 2 路开始试，同时观察每路速度和显存。'],
+      batch_groups: ['在多张显卡分工计算时，把同时发来的请求分成几组处理。', '单卡保持默认。多卡要分组时，让每组的请求数一样，例如 8 路可分成 2 组，每组 4 路。'],
+      batch_max_context: ['多路请求一起运行时，每一路各自最多能放下多少对话和文件内容。', '并发时常提示输入太长，可以调高。只处理短问题就不用给每一路都留很长的空间。'],
+      batch_kv_resident: ['多路请求一起运行时，每一路各自有多少对话缓存一直留在显卡上。', '并发越多，加起来占的显存越大。多路同时运行时显存不足，可以先把这一项调低。'],
+      batch_mtp: ['让同时运行的每一路请求都能用小模型提前猜答案。', '已开启并发和 MTP 草稿头时再试。如果同时提问反而变慢，就关掉比较一次。'],
+      sgf_preset: ['选择一套现成的长对话缓存方案，决定怎么分配保存和查找前文的空间。', '先用 wide。长时间让助手连续操作工具可试 agent，空间紧张时可试 compact。'],
+      sgf_dtype: ['决定 SGF 保存前文信息时用多高的精度。', '优先省空间就用 INT8。长文细节经常找不准、显存又够时，可以对比 FP16。'],
+      sgf_gamma: ['调整模型回看长文时，已有的内容权重对选择结果有多大影响。', '一般保持默认。只有在对比长文问答效果时才小幅调整，填 0 会取消这部分额外影响。'],
+      sgf_orbital: ['让模型根据关键词和前后关联，从很早的对话里找回相关片段。', '长任务里常要回查文件名、函数名或编号时可以打开。需要先启用 SGF。'],
+      sgf_orbital_budget_mib: ['限制用来查找早期关键词和关联片段的电脑内存。', '打开 Orbital 后才会用到。长任务多、内存充足时再试着调大。'],
+      sgfq: ['换一种说法提问时，即使关键词不同，也尝试找回意思相近的前文。', '在 SGF 下，关键词查找经常漏掉同义表述时可以打开。会多用一些电脑内存。'],
+      sgfq_budget_mib: ['限制用来保存前文含义摘要的电脑内存，方便换个说法也能找到相关内容。', '只有打开 SGF 和 SGFq 才生效。先用默认值，系统内存吃紧时再调低。'],
+      conversation_cache_mib: ['让暂时没在用的对话保留部分计算结果，切回来时可以少读一遍历史内容。', '经常来回切换长对话可以多留一些电脑内存。内存紧张就调低，填 0 关闭缓存。'],
+      conversation_cache_slots: ['决定最多保留几份暂时不用的对话，方便稍后接着聊。', '按经常来回切换的对话数量设置。想让多个人同时提问，要调的是「并发槽位数」。'],
+      conversation_cache_min_free_mib: ['保存或恢复对话时，给电脑上的其他程序至少留下多少可用内存。', '同时开着浏览器、编辑器等程序时可以调高。留得越多，能缓存的对话就越少。'],
+      expert_cache: ['模型会用到许多不同的计算模块。把常用的留在显卡上，就能减少来回搬运。', '先选自动，让引擎根据剩余显存安排。需要给别的程序腾空间时再限制数量。'],
+      expert_topk: ['模型每生成一小段文字，都要挑几个计算模块一起工作。这里决定挑几个。', '先跟随模型默认值。选得更多会增加计算量，选得太少可能影响回答质量。'],
+      moe_norm_mode: ['模型选出多个计算模块后，这一项决定怎样分配每个模块对结果的影响。', '日常使用保留模型原来的设置。测试其他分配方式时，用同一组问题比较答案。'],
+      moe_adaptive_topk: ['让模型少用那些对当前结果帮助很小的计算模块，节省计算时间。', '想提速时从小数值开始试。设得太高可能影响回答，填 0 可关闭。'],
+      moe_global_alpha: ['让所有计算模块合并后的结果，统一按同一个倍数放大或缩小。', '只有 MoE Norm 选了 global_alpha 才生效。先用配套配置的值，改大不代表回答会更好。'],
+    };
 
-      for (const [forId, text] of Object.entries(PARAM_TIPS)) {
-        const target = $(forId);
-        if (!target) continue;
-        let container = document.querySelector(`label[for="${forId}"]`);
-        if (!container && target.type === 'checkbox') {
-          container = target.closest('label');
+    function attachHelpTips() {
+      const card = $('helpCard');
+      const details = card.querySelector('details');
+      const mobile = matchMedia('(max-width:640px)');
+      const bubble = $('helpBubble');
+      let active, hovered, leaveTimer;
+      function hideTip() {
+        clearTimeout(leaveTimer);
+        hovered?.removeAttribute('aria-describedby');
+        hovered = null;
+        bubble.classList.remove('show');
+      }
+      function showTip(icon, text) {
+        if (active) return;
+        hideTip();
+        hovered = icon;
+        icon.setAttribute('aria-describedby','tipText');
+        $('tipText').textContent = text;
+        bubble.classList.add('show');
+        const rect = icon.getBoundingClientRect();
+        const y = rect.bottom + 8;
+        bubble.style.left = Math.max(10, Math.min(rect.left - 20, innerWidth - bubble.offsetWidth - 10)) + 'px';
+        bubble.style.top = (y + bubble.offsetHeight <= innerHeight - 10 ? y : Math.max(10, rect.top - bubble.offsetHeight - 8)) + 'px';
+      }
+      // Give the pointer time to cross the gap between the icon and the link.
+      const leaveTip = () => { clearTimeout(leaveTimer); leaveTimer = setTimeout(hideTip, 180); };
+      bubble.onpointerenter = () => clearTimeout(leaveTimer);
+      bubble.onpointerleave = leaveTip;
+      $('tipMore').onclick = () => hovered?.click();
+      window.addEventListener('scroll', e => {
+        if (hovered && e.target !== bubble) hideTip();
+      }, true);
+      window.addEventListener('resize', hideTip);
+      window.addEventListener('blur', hideTip);
+      function closeHelp(restoreFocus = false) {
+        if (!active) return;
+        const previous = active;
+        previous.setAttribute('aria-expanded','false');
+        card.hidePopover();
+        if (restoreFocus) previous.focus({preventScroll:true});
+        active = null;
+      }
+      function positionHelp() {
+        if (!active) return;
+        if (!active.getClientRects().length) return closeHelp();
+        if (mobile.matches) {
+          card.style.removeProperty('top');
+          return;
         }
-        if (!container || container.querySelector('.help-tip')) continue;
+        const rect = active.getBoundingClientRect();
+        const height = card.offsetHeight;
+        let y = rect.top - 24;
+        // Keep the question mark accessible even in the rightmost column.
+        const field = active.closest('.field:not(.switch-row)');
+        const bounds = field && !field.querySelector('textarea') ? field.getBoundingClientRect() : rect;
+        if (bounds.right + 32 > innerWidth - card.offsetWidth) {
+          const below = bounds.bottom + 12;
+          const above = bounds.top - height - 12;
+          y = below + height <= innerHeight - 16 || above < 16 && bounds.top < innerHeight / 2 ? below : above;
+        }
+        card.style.top = Math.max(16, Math.min(y, innerHeight - height - 16)) + 'px';
+      }
+      $('helpClose').onclick = () => closeHelp(true);
+      document.addEventListener('pointerdown', e => {
+        if (hovered && !bubble.contains(e.target) && e.target !== hovered) hideTip();
+        if (active && !card.contains(e.target) && !active.contains(e.target)) closeHelp();
+      });
+      document.addEventListener('focusin', e => {
+        if (active && !card.contains(e.target) && e.target !== active) closeHelp();
+      });
+      document.addEventListener('keydown', e => {
+        if ((active || hovered) && e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          hideTip();
+          closeHelp(true);
+        }
+      }, true);
+      window.addEventListener('resize', positionHelp);
+      new ResizeObserver(positionHelp).observe(card);
+      for (const [id, tip] of Object.entries(PARAM_TIPS)) {
+        const target = $(id);
+        const key = id.replace(/^p_/, '');
+        const label = target?.labels?.[0] || $('sel_' + key)?.labels?.[0];
+        if (!label || label.querySelector('.help-tip')) continue;
+        const caption = label.cloneNode(true);
+        caption.querySelectorAll('code,select,.help-tip').forEach(el => el.remove());
+        const name = caption.textContent.trim();
+        const flag = label.querySelector('code')?.textContent || '';
         const icon = document.createElement('span');
         icon.className = 'help-tip';
         icon.tabIndex = 0;
-        icon.setAttribute('aria-label', text);
+        icon.setAttribute('role','button');
+        icon.setAttribute('aria-label','了解' + name);
+        icon.setAttribute('aria-controls',card.id);
+        icon.setAttribute('aria-expanded','false');
+        icon.setAttribute('aria-haspopup','dialog');
         icon.textContent = '?';
-        const bubble = document.createElement('span');
-        bubble.className = 'tip-bubble';
-        const flag = container.querySelector('code')?.textContent;
-        bubble.textContent = flag ? flag + ' · ' + text : text;
-        function showTip() {
-          const rect = icon.getBoundingClientRect();
-          bubble.classList.add('show');
-          bubble.style.left = Math.max(10, Math.min(rect.left - 20, innerWidth - bubble.offsetWidth - 12)) + 'px';
-          bubble.style.top = (rect.bottom + bubble.offsetHeight + 16 < innerHeight
-            ? rect.bottom + 8 : Math.max(8, rect.top - bubble.offsetHeight - 8)) + 'px';
-        }
-        const hideTip = () => bubble.classList.remove('show');
-        icon.onmouseenter = icon.onfocus = showTip;
-        icon.onmouseleave = icon.onblur = hideTip;
-        icon.onclick = e => { e.preventDefault(); showTip(); };
-        icon.onkeydown = e => { if (e.key === 'Escape') hideTip(); };
-
-        icon.appendChild(bubble);
-        container.appendChild(icon);
+        const brief = flag ? flag + ' · ' + tip : tip;
+        icon.onpointerenter = e => { if (e.pointerType !== 'touch') showTip(icon, brief); };
+        icon.onpointerleave = leaveTip;
+        icon.onfocus = () => { if (icon.matches(':focus-visible')) showTip(icon, brief); };
+        icon.onblur = e => { if (hovered === icon && !bubble.contains(e.relatedTarget)) hideTip(); };
+        icon.onkeydown = e => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) icon.click();
+        };
+        icon.onclick = e => {
+          e.preventDefault();
+          e.stopPropagation();
+          hideTip();
+          if (active === icon) return closeHelp(true);
+          closeHelp();
+          const [meaning, advice] = helpGuides[key] || [tip];
+          $('helpTitle').textContent = name;
+          $('helpMeaning').textContent = meaning;
+          $('helpAdvice').textContent = advice || '';
+          $('helpAdvice').parentElement.hidden = !advice;
+          $('helpFlag').textContent = flag;
+          $('helpTechnical').textContent = tip;
+          details.hidden = !advice;
+          details.open = false;
+          active = icon;
+          icon.setAttribute('aria-expanded','true');
+          card.showPopover();
+          card.scrollTop = 0;
+          positionHelp();
+          if (!e.detail) $('helpClose').focus({preventScroll:true});
+        };
+        label.append(icon);
       }
     }
 
@@ -3302,11 +4568,11 @@ SOFTWARE.
         modelLocks = { ...DEFAULT_LOCKS, ...uiState.model_locks };
         try { localStorage.setItem('strataLauncher.modelLocks', JSON.stringify(modelLocks)); } catch {}
       }
-      if (uiState.theme === 'light' || uiState.theme === 'dark') {
+      if (!workspaceMode && (uiState.theme === 'light' || uiState.theme === 'dark')) {
         preferredTheme = uiState.theme;
         applyTheme();
         updateThemeButton();
-        try { localStorage.setItem('strataLauncher.theme', preferredTheme); } catch {}
+        try { localStorage.setItem(workspaceMode ? 'strata.workspace.theme' : 'strataLauncher.theme', preferredTheme); } catch {}
       }
       applyAssets(state.assets);
       renderEngines();
@@ -3323,7 +4589,7 @@ SOFTWARE.
         updatePreview();
       }
       if (logTimer) clearInterval(logTimer);
-      logTimer = setInterval(refreshLogs, 2000);
+      logTimer = setInterval(() => { if (!document.hidden) refreshLogs(); }, 2000);
     }
 
 
@@ -3371,18 +4637,25 @@ SOFTWARE.
       saveWidth();
     };
 
-    function collapseProfiles() {
-      $('profilesToggle').setAttribute('aria-expanded', 'false');
+    const compactPanel = matchMedia('(max-width:960px)');
+    const panelKey = () => compactPanel.matches ? 'drawer' : 'sidebar';
+    function restorePanel() {
+      $('profilesToggle').setAttribute('aria-expanded', String(recall(panelKey(), innerWidth > 1100)));
     }
-    window.addEventListener('pageshow', event => {
-      if (event.persisted) collapseProfiles();
-    });
+    function setPanelOpen(open) {
+      $('profilesToggle').setAttribute('aria-expanded', String(open));
+      remember(panelKey(), open);
+    }
+    function collapseProfiles() {
+      if ($('profilesToggle').getAttribute('aria-expanded') === 'true') setPanelOpen(false);
+    }
+    compactPanel.addEventListener('change', restorePanel);
+    window.addEventListener('pageshow', e => { if (e.persisted) restorePanel(); });
     $('profilesToggle').onclick = function () {
-      this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'));
+      setPanelOpen(this.getAttribute('aria-expanded') !== 'true');
     };
     document.addEventListener('pointerdown', e => {
-      if (matchMedia('(max-width:960px)').matches &&
-          e.target.closest('main,header,.toolbar')) collapseProfiles();
+      if (compactPanel.matches && e.target.closest('main,header,.toolbar')) collapseProfiles();
     });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]') &&
@@ -3421,15 +4694,14 @@ SOFTWARE.
         }
       });
       const sgfSel = $('p_sgf_preset');
-      const sgfOrbSel = $('p_sgf_orbital');
-      const sgfqSel = $('p_sgfq');
       const kvModeSel = $('p_kv_mode');
       const sgfToggle = $('p_sgf_enabled');
       const sgfHint = $('sgfPresetHint');
       const sgfOn = kvModeSel ? (kvModeSel.value === 'sgf') : false;
       if (sgfSel) sgfSel.disabled = !sgfOn;
-      if (sgfOrbSel) sgfOrbSel.disabled = !sgfOn;
-      if (sgfqSel) sgfqSel.disabled = !sgfOn;
+      for (const input of document.querySelectorAll('#group-sgf .field:not(:first-child) :is(input,select)')) {
+        input.disabled = !sgfOn;
+      }
       if (sgfToggle) sgfToggle.checked = sgfOn;
       if (sgfHint) sgfHint.hidden = sgfOn;
     }
@@ -3440,6 +4712,32 @@ SOFTWARE.
         if (el.tagName === 'SELECT') ensureSelectOption(el, src.value);
         else el.value = src.value;
       });
+    }
+    function renderDashboard(g, rows) {
+      const total = rows.reduce((sum,[,r])=>sum+r.count,0);
+      const speed = rows.filter(([,r])=>Number.isFinite(r.avg_decode_tok_s));
+      const weight = speed.reduce((sum,[,r])=>sum+r.count,0);
+      $('reqTotal').textContent = total.toLocaleString();
+      $('logCount').textContent = rows.length+' 份推理日志';
+      $('decodeAvg').textContent = weight ? (speed.reduce((sum,[,r])=>sum+r.count*r.avg_decode_tok_s,0)/weight).toFixed(1) : '—';
+      const percent = g.vram_total_mib ? 100*g.vram_used_mib/g.vram_total_mib : null;
+      $('memUsage').textContent = percent==null?'—':percent.toFixed(1)+'%';
+      $('usedScale').style.width = (percent||0)+'%';
+      $('memTotal').textContent = percent==null?'暂无显存数据':'总容量 '+(g.vram_total_mib/1024).toFixed(1)+' GiB';
+      $('memLegend').textContent = percent==null?'':'已用 '+(g.vram_used_mib/1024).toFixed(1)+' GiB　可用 '+((g.vram_total_mib-g.vram_used_mib)/1024).toFixed(1)+' GiB';
+      const top = [...rows].sort((a,b)=>b[1].count-a[1].count).slice(0,6);
+      const max = top[0]?.[1].count;
+      $('topShare').textContent = total?(100*max/total).toFixed(1)+'%':'—';
+      $('reqBars').replaceChildren(...top.map(([name,r])=>{
+        const bar=document.createElement('i'), value=document.createElement('span');
+        bar.style.height=Math.max(3,90*r.count/max)+'px';
+        value.textContent=r.count;
+        bar.title=name+' · '+r.count;
+        const label=document.createElement('em');
+        label.textContent=name.replace(/\.log$/i,'').split(/[-_]/).slice(-3).join('_');
+        bar.append(value,label);
+        return bar;
+      }));
     }
     async function refreshTelemetry() {
       try {
@@ -3462,6 +4760,7 @@ SOFTWARE.
         const tbody = $('telLogBody');
         const logs = data.logs || {};
         const rows = Object.entries(logs).filter(([, s]) => s && s.count > 0);
+        renderDashboard(g,rows);
         if (!rows.length) {
           tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted)">暂无有效推理日志数据</td></tr>';
         } else {
@@ -3537,7 +4836,7 @@ SOFTWARE.
         const remote = field === remoteToggle || field === lanToggle;
         if (!field || (!remote && field.closest('[hidden]:not(article)'))) continue;
         const caption = label.cloneNode(true);
-        caption.querySelectorAll('.help-tip,.tip-bubble,select').forEach(el => el.remove());
+        caption.querySelectorAll('.help-tip,select').forEach(el => el.remove());
         const name = caption.textContent.replace(/\s+/g, ' ').trim();
         if (!(name + ' ' + field.id).toLowerCase().includes(query)) continue;
         const tab = remote ? tabs[0] : tabs[Array.from(panels).indexOf(label.closest('article'))];
@@ -3550,8 +4849,9 @@ SOFTWARE.
           if (remote) showEndpoints(true);
           for (let el = field.parentElement; el; el = el.parentElement)
             if (el.tagName === 'DETAILS') el.open = true;
-          field.scrollIntoView({block:'center'});
-          field.focus({preventScroll:true});
+          const focusTarget = field.disabled && field.closest('#group-sgf') ? $('p_sgf_enabled') : field;
+          focusTarget.scrollIntoView({block:'center'});
+          focusTarget.focus({preventScroll:true});
           label.animate([{backgroundColor:'rgba(90,134,255,.35)'},{backgroundColor:'transparent'}],1100);
         };
         matches.append(result);
@@ -3575,9 +4875,32 @@ SOFTWARE.
     finder.parentElement.onfocusout = e => {
       if (!finder.parentElement.contains(e.relatedTarget)) matches.hidden = true;
     };
+    const toolbar=document.querySelector('.toolbar');
+    const main=document.querySelector('main');
+    const searchBox=document.querySelector('.finder');
+    const header=document.querySelector('header');
+    $('profileList').before($('btnNewProfile'));
+    $('btnNewProfile').querySelector('span').textContent='新建配置';
+    const desktopLayout=matchMedia('(min-width:721px)');
+    function placeTools(){
+      if(desktopLayout.matches){
+        main.prepend(toolbar);
+        header.insertBefore(searchBox,$('btnSubstrate'));
+      }else{
+        header.after(toolbar);
+        toolbar.querySelector('.name').after(searchBox);
+      }
+    }
+    desktopLayout.addEventListener('change',placeTools);
+    placeTools();
     tabs.forEach((tab, index) => tab.onclick = () => {
-      collapseProfiles();
-      $('pageTitle').textContent = tab.title;
+      if (compactPanel.matches) collapseProfiles();
+      remember('page', panels[index].id);
+      activateTab(index);
+    });
+    function activateTab(index) {
+      const tab = tabs[index];
+      $('pageTitle').textContent = index===4?'运行概览':tab.title;
       window.scrollTo(0, 0);
       tabs.forEach((button, i) => {
         button.setAttribute('aria-pressed', String(i === index));
@@ -3589,12 +4912,12 @@ SOFTWARE.
         syncGmFromForm();
         refreshTelemetry();
         loadCalibratedProfiles();
-        if (!telTimer) telTimer = setInterval(refreshTelemetry, 3000);
+        if (!telTimer) telTimer = setInterval(() => { if (!document.hidden) refreshTelemetry(); }, 3000);
       } else if (telTimer) {
         clearInterval(telTimer);
         telTimer = null;
       }
-    });
+    }
     document.querySelectorAll('select[data-combo]').forEach(sel => {
       sel.addEventListener('change', () => {
         const input = $(sel.dataset.combo);
@@ -3697,12 +5020,6 @@ SOFTWARE.
       await saveProfile(false);
       await applyStrata();
     });
-    window.addEventListener('scroll', () => {
-      document.querySelectorAll('.tip-bubble.show').forEach(tip => {
-        if (tip.parentElement.matches(':hover')) tip.parentElement.onmouseenter();
-        else tip.classList.remove('show');
-      });
-    }, true);
     $('exePath').addEventListener('input', e => {
       $('engineSelect').value = state.engines.some(x => x.path === e.target.value) ? e.target.value : '';
     });
@@ -3725,6 +5042,7 @@ SOFTWARE.
       el.addEventListener('input', () => { syncPathTitles(); updatePreview(); });
       el.addEventListener('change', () => { syncPathTitles(); updatePreview(); });
     });
+    $('btnRefreshProfiles').addEventListener('click', refreshProfiles);
     $('btnNewFolder').addEventListener('click', () => {
       createFolder('新建文件夹', { startRename: true });
     });
@@ -3870,7 +5188,7 @@ SOFTWARE.
     if ($('btnSubstrate')) {
       $('btnSubstrate').addEventListener('click', toggleSubstrate);
       setTimeout(refreshSubstrateStatus, 1500);
-      setInterval(refreshSubstrateStatus, 10000);
+      setInterval(() => { if (!document.hidden) refreshSubstrateStatus(); }, 10000);
     }
     if ($('btnHotReload')) {
       $('btnHotReload').addEventListener('click', async () => {
@@ -3928,7 +5246,20 @@ SOFTWARE.
       toast('已复制启动命令', 'ok');
     });
 
-    init().catch(e => toast('初始化失败：' + e.message, 'err'));
+    init().then(()=>{
+      restorePanel();
+      for (const detail of document.querySelectorAll('details[data-disclosure]')) {
+        const key = 'section.' + detail.dataset.disclosure;
+        detail.open = recall(key);
+        // Searching can reveal a setting without changing the user's preference.
+        detail.querySelector('summary').addEventListener('click', event => {
+          if (!event.defaultPrevented) remember(key, !detail.open);
+        });
+      }
+      const page = recall('page', 'dashboard');
+      const index = Array.from(panels).findIndex(panel => panel.id === page);
+      activateTab(index < 0 ? 4 : index);
+    }).catch(e => toast('初始化失败：' + e.message, 'err'));
   </script>
 </body>
 </html>
